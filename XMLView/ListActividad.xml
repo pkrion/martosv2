@@ -1,0 +1,66 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<view>
+    <columns>
+        <!-- Tipo -->
+        <column name='type' order='100'>
+            <widget type='text' fieldname='tipo'/>
+        </column>
+
+        <!-- Oportunidad (muestra nombre) -->
+        <column name='opp' order='105'>
+            <widget type='autocomplete'
+                    fieldname='idoportunidad'
+                    onclick='EditOportunidad'>
+                <values source='oportunidades'
+                        fieldcode='idoportunidad'
+                        fieldtitle='nombre'/>
+            </widget>
+        </column>
+
+
+        <!-- Descripción breve -->
+        <column name='desc' order='110'>
+            <widget type='text' fieldname='descripcion'/>
+        </column>
+
+        <!-- Fecha -->
+        <column name='date' display='center' order='115'>
+            <widget type='date' fieldname='fecha'/>
+        </column>
+
+        <!-- Prioridad -->
+        <column name='priority' display='center' order='120'>
+            <widget type='select' fieldname='prioridad'>
+                <option color='danger'>Alta</option>
+                <option color='warning'>Media</option>
+                <option color='info'>Baja</option>
+                <values>
+                    <value title='Alta'>Alta</value>
+                    <value title='Media'>Media</value>
+                    <value title='Baja'>Baja</value>
+                </values>
+            </widget>
+        </column>
+        <column name='agent' order='122'>
+    <widget type='autocomplete'
+            fieldname='codagente'
+            onclick='EditAgente'>
+        <values source='agentes'
+                fieldcode='codagente'
+                fieldtitle='nombre'/>
+    </widget>
+</column>
+
+        <!-- Completada -->
+        <column name='done' display='center' order='125'>
+            <widget type='checkbox' fieldname='completada'/>
+        </column>
+    </columns>
+
+    <!-- Colorear fila completa cuando esté terminada -->
+    <rows>
+        <row type='status'>
+            <option color='success' fieldname='completada'>true</option>
+        </row>
+    </rows>
+</view>

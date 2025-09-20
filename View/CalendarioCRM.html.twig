@@ -1,0 +1,618 @@
+{% extends "Master/MenuTemplate.html.twig" %}
+
+{% block body %}
+{{ parent() }}
+
+{% set data    = fsc.dataset|default({}) %}
+{% set meta    = data.meta|default({}) %}
+
+<style>
+  .crm-layout{display:grid;grid-template-columns:240px 1fr;gap:16px}
+  @media(max-width:992px){.crm-layout{grid-template-columns:1fr}}
+  .crm-sidebar{position:sticky;top:76px;align-self:start}
+  .crm-sidebar .list-group-item{border:0;border-radius:10px}
+  .crm-sidebar .list-group-item.active{background:#0d6efd;color:#fff}
+
+  #calendar-wrap { background:#fff;border:1px solid #eef0f4;border-radius:14px;box-shadow:0 2px 10px rgba(16,24,40,.06); }
+  #crm-calendar { padding:12px; min-height: 720px; }
+
+  .filters .form-check{ margin-right:16px; }
+
+  /* Colores por tipo */
+ /* ahora */
+/* antes (pisaba colores) */
+/* .fc .evt-actividad .fc-event-main{ background:#dcfce7; color:#166534; }
+.fc .evt-tarea .fc-event-main{ background:#e7f1ff; color:#1d4ed8; } */
+
+/* ahora: defaults por clase usando variables de FC */
+.evt-actividad{
+  --fc-event-bg-color:#dcfce7;
+  --fc-event-border-color:#dcfce7;
+  --fc-event-text-color:#166534;
+}
+.evt-tarea{
+  --fc-event-bg-color:#e7f1ff;
+  --fc-event-border-color:#e7f1ff;
+  --fc-event-text-color:#1d4ed8;
+}
+
+
+
+  .hide-actividades .evt-actividad{ display:none !important; }
+  .hide-tareas .evt-tarea{ display:none !important; }
+
+  /* ==== Autocomplete minimal ==== */
+  .ac-wrap{ position:relative; }
+  .ac-list{
+    position:absolute; left:0; right:0; top:100%;
+    z-index:2050; /* por encima del modal */
+    background:#fff; border:1px solid #e5e7eb; border-radius:10px; margin-top:4px;
+    max-height:260px; overflow:auto; box-shadow:0 8px 24px rgba(16,24,40,.12);
+  }
+  .ac-item{
+    padding:8px 10px; cursor:pointer; display:flex; gap:8px; align-items:flex-start;
+  }
+  .ac-item:hover, .ac-item.is-active{ background:#f3f4f6; }
+  .ac-id{ font-weight:700; min-width:54px; color:#0f172a; }
+  .ac-label{ color:#374151; overflow:hidden; text-overflow:ellipsis; }
+  .ac-muted{ color:#6b7280; font-size:.85em; }
+</style>
+
+<div id="cal_form-token-provider" class="d-none">{{ formToken() }}</div>
+
+<div class="crm-layout container-fluid mt-3">
+  <aside class="crm-sidebar">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h6 class="text-uppercase text-muted mb-3">CRM</h6>
+        <div class="list-group">
+          <a href="{{ asset('CRMDashboard') }}" class="list-group-item list-group-item-action">
+            <i class="fas fa-chart-line me-2"></i> Dashboard
+          </a>
+          <a href="{{ asset('CRMoportunidades') }}" class="list-group-item list-group-item-action">
+            <i class="fas fa-columns me-2"></i> Oportunidades
+          </a>
+          <a href="{{ asset('Flywheel360') }}" class="list-group-item list-group-item-action">
+            <i class="fas fa-circle-notch me-2"></i> Flywheel 360º
+          </a>
+          <a href="{{ asset('ProyectosCRM') }}" class="list-group-item list-group-item-action">
+            <i class="fas fa-project-diagram me-2"></i> Proyectos CRM
+          </a>
+          <a href="{{ asset('CalendarioCRM') }}" class="list-group-item list-group-item-action active">
+            <i class="fas fa-calendar-alt me-2"></i> Calendario
+          </a>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h4 class="mb-0">Calendario CRM</h4>
+        <div class="text-muted small">Eventos: {{ meta.numEventos|default(0) }}</div>
+      </div>
+      <div class="filters d-flex align-items-center">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="chk-acts" checked>
+          <label class="form-check-label" for="chk-acts">Mostrar actividades</label>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="chk-tasks" checked>
+          <label class="form-check-label" for="chk-tasks">Mostrar tareas</label>
+        </div>
+      </div>
+    </div>
+
+    <div id="calendar-wrap">
+      <div id="crm-calendar"></div>
+    </div>
+
+    <!-- Modal creación rápida -->
+    <div class="modal fade" id="modalQuickNew" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Nuevo evento</h5>
+          <button class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="qn-start">
+          <input type="hidden" id="qn-end">
+          <div class="mb-2">
+            <label class="form-label">Tipo</label>
+            <div class="d-flex gap-3">
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="qn-type" id="qn-type-act" value="actividad" checked>
+                <label class="form-check-label" for="qn-type-act">Actividad (oportunidad)</label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="qn-type" id="qn-type-task" value="tarea">
+                <label class="form-check-label" for="qn-type-task">Tarea (proyecto)</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Actividad -->
+          <div id="qn-act-block">
+            <div class="mb-2">
+              <label class="form-label">Oportunidad</label>
+              <div class="ac-wrap">
+                <input id="qn-opp-ac" class="form-control" placeholder="Buscar oportunidad (cliente, nombre) o escribir ID…" autocomplete="off">
+                <input id="qn-opp-id" type="hidden">
+                <div class="ac-list d-none" id="qn-opp-list"></div>
+              </div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Tipo</label>
+              <select id="qn-act-tipo" class="form-select">
+                <option>Llamada</option><option>Reunión</option><option>Email</option><option>Tarea</option>
+              </select>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Prioridad</label>
+              <select id="qn-act-prio" class="form-select">
+                <option>Media</option><option>Baja</option><option>Alta</option>
+              </select>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Descripción</label>
+              <textarea id="qn-act-desc" class="form-control" rows="2"></textarea>
+            </div>
+          </div>
+
+          <!-- Tarea -->
+          <div id="qn-task-block" style="display:none;">
+            <div class="mb-2">
+              <label class="form-label">Proyecto</label>
+              <div class="ac-wrap">
+                <input id="qn-proy-ac" class="form-control" placeholder="Buscar proyecto (nombre, código) o escribir ID…" autocomplete="off">
+                <input id="qn-proy-id" type="hidden">
+                <div class="ac-list d-none" id="qn-proy-list"></div>
+              </div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Título de la tarea</label>
+              <input id="qn-task-title" class="form-control" />
+            </div>
+          </div>
+
+          <div class="text-muted small">
+            Fecha/hora seleccionada: <span id="qn-when">—</span>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button id="qn-save" class="btn btn-primary">
+            <i class="fas fa-save me-1"></i> Guardar
+          </button>
+        </div>
+      </div></div>
+    </div>
+{# ==== DEBUG: quita esto en producción ==== #}
+<div class="card mt-3">
+  <div class="card-header d-flex align-items-center justify-content-between">
+    <span>DEBUG dataset (CalendarioCRM)</span>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#dbg-cal">
+      mostrar/ocultar
+    </button>
+  </div>
+  <div id="dbg-cal" class="collapse show">
+    <div class="card-body">
+      <h6 class="mb-2">Claves del dataset</h6>
+      <ul class="small">
+        {% for k, v in data %}
+          <li>
+            <code>{{ k }}</code> —
+            {% if v is iterable %}
+              {{ v|length }} items
+            {% elseif v is null %}
+              null
+            {% else %}
+              escalar
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+
+      <h6 class="mb-2">Primeros eventos (hasta 5)</h6>
+      <pre class="small" style="max-height:240px;overflow:auto;white-space:pre-wrap">
+{{ (data.events|default([])|slice(0,5))|json_encode(constant('JSON_PRETTY_PRINT') b-or constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES'))|raw }}
+      </pre>
+
+      <h6 class="mb-2">Primeras oportunidades para autocomplete (hasta 5)</h6>
+      <pre class="small" style="max-height:200px;overflow:auto;white-space:pre-wrap">
+{{ (data.lookups.opps|default([])|slice(0,5))|json_encode(constant('JSON_PRETTY_PRINT') b-or constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES'))|raw }}
+      </pre>
+
+      <h6 class="mb-2">Primeros proyectos para autocomplete (hasta 5)</h6>
+      <pre class="small" style="max-height:200px;overflow:auto;white-space:pre-wrap">
+{{ (data.lookups.proys|default([])|slice(0,5))|json_encode(constant('JSON_PRETTY_PRINT') b-or constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES'))|raw }}
+      </pre>
+
+      <h6 class="mb-2">JSON completo de data</h6>
+      <pre class="small" style="max-height:360px;overflow:auto;white-space:pre-wrap">
+{{ data|json_encode(constant('JSON_PRETTY_PRINT') b-or constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES'))|raw }}
+      </pre>
+    </div>
+  </div>
+</div>
+
+{# También lo mandamos a la consola del navegador #}
+<script>
+  console.log('CalendarioCRM dataset →', {{ data|json_encode|raw }});
+  console.log('lookups.opps (len):', {{ (data.lookups.opps|default([])|length) }}, {{ (data.lookups.opps|default([])|slice(0,5))|json_encode|raw }});
+  console.log('lookups.proys (len):', {{ (data.lookups.proys|default([])|length) }}, {{ (data.lookups.proys|default([])|slice(0,5))|json_encode|raw }});
+  console.log('events (len):', {{ (data.events|default([])|length) }}, {{ (data.events|default([])|slice(0,5))|json_encode|raw }});
+</script>
+
+    {# Dataset JSON para JS #}
+    <script id="cal-json" type="application/json">{{ data|json_encode|raw }}</script>
+
+    {# FullCalendar desde assets del plugin #}
+    <script src="{{ asset('/Plugins/MartosOS/Assets/JS/CRM/index.global.min.js') }}"></script>
+
+    <script>
+    (function(){
+      const RAW = JSON.parse(document.getElementById('cal-json').textContent || '{}');
+      RAW.routes = {
+        crmoportunidades: "{{ asset('CRMoportunidades') }}",
+        proyectoscrm: "{{ asset('ProyectosCRM') }}",
+        me: "{{ asset('CalendarioCRM') }}"
+      };
+
+      // ===== Token FS =====
+      function getToken(){
+        const t = document.querySelector('#cal_form-token-provider input[name="multireqtoken"]');
+        return t ? t.value : '';
+      }
+      async function refreshToken(){
+        try{
+          const r = await fetch(RAW.routes.me, { method:'GET', headers:{'Accept':'text/html'} });
+          const html = await r.text();
+          const doc  = new DOMParser().parseFromString(html, 'text/html');
+          const src  = doc.querySelector('#cal_form-token-provider');
+          const dst  = document.getElementById('cal_form-token-provider');
+          if (src && dst) dst.innerHTML = src.innerHTML;
+        }catch{}
+      }
+
+      // ===== Modal refs =====
+      const modalEl = document.getElementById('modalQuickNew');
+      const modal   = new bootstrap.Modal(modalEl);
+      const qnStart = document.getElementById('qn-start');
+      const qnEnd   = document.getElementById('qn-end');
+      const qnWhen  = document.getElementById('qn-when');
+
+      // Lookups (acepta data.opciones.* o data.lookups.*)
+      const opts = RAW.opciones || RAW.lookups || {};
+      const opps = Array.isArray(opts.opps) ? opts.opps : [];
+      const proys= Array.isArray(opts.proys) ? opts.proys : [];
+
+      // ==== Autocomplete genérico (máx 5) ====
+      function buildIndex(arr, kind){
+        return (arr||[]).map(o => {
+            const id  = String(o.id ?? o.idoportunidad ?? o.idproyecto ?? o.codigo ?? '');
+            const nom = o.label || o.nombre || o.title || o.titulo || ('#' + id);
+            const cli = o.cliente_nombre || o.cliente || ''; // si sólo llega el código, lo mostramos como #código
+            const label = nom; // lo que verás en grande
+            const sub   = (kind === 'opp')
+            ? (cli ? (isNaN(cli) ? cli : 'Cliente #' + cli) : '')
+            : (o.estado || '');
+            const search = (id + ' ' + nom + ' ' + cli).toLowerCase();
+            return { id, label, sub, search };
+        }).filter(x => x.id);
+        }
+
+      function makeAutocomplete({ input, listEl, hidden, data }){
+        let open = false, sel = -1, items = [];
+
+        function close(){ listEl.classList.add('d-none'); open=false; sel=-1; }
+        function openList(){ listEl.classList.remove('d-none'); open=true; }
+        function render(list){
+          listEl.innerHTML = list.map((r,i)=>`
+            <div class="ac-item${i===sel?' is-active':''}" data-id="${r.id}" data-idx="${i}">
+              <div class="ac-id">#${r.id}</div>
+              <div class="ac-label">
+                <div>${r.label}</div>
+                ${r.sub?`<div class="ac-muted">${r.sub}</div>`:''}
+              </div>
+            </div>`).join('');
+        }
+        function showAll(limit=5){
+          items = data.slice(0, limit);
+          sel = items.length ? 0 : -1;
+          if (!items.length){ close(); return; }
+          render(items); openList();
+        }
+        function search(q){
+          const s = (q||'').toLowerCase().trim();
+          if (!s){ showAll(5); return; }
+          const isNum = /^\d+$/.test(s);
+          let res = data.filter(r => isNum ? (r.id.startsWith(s) || r.search.includes(s)) : r.search.includes(s));
+          if (res.length>5) res = res.slice(0,5);
+          items = res; sel = items.length ? 0 : -1;
+          if (!items.length){ close(); return; }
+          render(items); openList();
+        }
+        function pick(idx){
+          if (idx<0 || idx>=items.length) return;
+          const r = items[idx];
+          input.value = r.label;
+          hidden.value = r.id;
+          close();
+        }
+
+        // Modo "select": abre lista al foco/click (y muestra top 5 si vacío)
+        input.addEventListener('focus', () => { search(input.value); });
+        input.addEventListener('click',  () => { search(input.value); });
+
+        // Filtrar al teclear
+        input.addEventListener('input', () => {
+          hidden.value = ''; // limpia selección si escribes
+          search(input.value);
+        });
+
+        // Navegación con teclado
+        input.addEventListener('keydown', (e)=>{
+          if (!open) return;
+          if (e.key==='ArrowDown'){ sel=Math.min(sel+1, items.length-1); render(items); e.preventDefault(); }
+          else if (e.key==='ArrowUp'){ sel=Math.max(sel-1, 0); render(items); e.preventDefault(); }
+          else if (e.key==='Enter'){ pick(sel); e.preventDefault(); }
+          else if (e.key==='Escape'){ close(); }
+        });
+
+        // Click en la lista
+        listEl.addEventListener('mousedown', (e)=>{
+          const it = e.target.closest('.ac-item'); if (!it) return;
+          const idx = +it.dataset.idx; pick(idx);
+        });
+
+        // Cerrar si haces click fuera
+        document.addEventListener('click', (e)=>{
+          if (!listEl.contains(e.target) && e.target!==input) close();
+        });
+
+        return { search, close, pick, showAll };
+      }
+
+      // Instancias para opp / proy
+      const oppIndex = buildIndex(opps, 'opp');
+      const proIndex = buildIndex(proys, 'proy');
+
+      const oppInput = document.getElementById('qn-opp-ac');
+      const oppHidden= document.getElementById('qn-opp-id');
+      const oppList  = document.getElementById('qn-opp-list');
+
+      const proInput = document.getElementById('qn-proy-ac');
+      const proHidden= document.getElementById('qn-proy-id');
+      const proList  = document.getElementById('qn-proy-list');
+
+      const oppAC = makeAutocomplete({ input: oppInput, listEl: oppList, hidden: oppHidden, data: oppIndex });
+      const proAC = makeAutocomplete({ input: proInput, listEl: proList, hidden: proHidden, data: proIndex });
+
+      // Toggle tipo
+      const blkAct = document.getElementById('qn-act-block');
+      const blkTask= document.getElementById('qn-task-block');
+      document.querySelectorAll('input[name="qn-type"]').forEach(r=>{
+        r.addEventListener('change', ()=>{
+          const isAct = document.getElementById('qn-type-act').checked;
+          blkAct.style.display  = isAct ? '' : 'none';
+          blkTask.style.display = isAct ? 'none' : '';
+          // al cambiar, enfoca y abre top 5
+          if (isAct){ oppInput.focus(); oppAC.showAll(5); }
+          else { proInput.focus(); proAC.showAll(5); }
+        });
+      });
+
+      // Mostrar top-5 al abrir el modal
+      modalEl.addEventListener('shown.bs.modal', ()=>{
+        if (document.getElementById('qn-type-act').checked){
+          oppInput.focus(); oppAC.showAll(5);
+        }else{
+          proInput.focus(); proAC.showAll(5);
+        }
+      });
+
+      function fmtRange(start, end){
+        const s = start ? new Date(start) : null;
+        const e = end ? new Date(end) : null;
+        const f = (d) => d.toLocaleString();
+        if (!s) return '—';
+        return e ? (f(s) + ' → ' + f(e)) : f(s);
+      }
+
+      // Eventos iniciales
+      const evs = (RAW.events || []).map(e => {
+        const typ = (e.extendedProps && e.extendedProps.type) || '';
+        e.classNames = (e.classNames||[]).concat(['evt-' + typ]);
+        return e;
+      });
+
+      const el = document.getElementById('crm-calendar');
+      const wrap = document.getElementById('calendar-wrap');
+
+      const calendar = new FullCalendar.Calendar(el, {
+        initialView: 'dayGridMonth',
+        headerToolbar: {
+          left: 'prev,next today',
+          center: 'title',
+          right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek'
+        },
+        locale: 'es',
+        navLinks: true,
+        nowIndicator: true,
+        height: 'auto',
+        selectable: true,
+        selectMirror: true,
+        events: evs,
+
+        dateClick: function(info){
+          const base = info.dateStr;
+          const start = info.allDay ? (base + 'T09:00:00') : (new Date(info.date).toISOString().slice(0,19));
+          const end   = info.allDay ? (base + 'T10:00:00') : '';
+          document.getElementById('qn-type-act').checked = true;
+          blkAct.style.display  = '';
+          blkTask.style.display = 'none';
+          qnStart.value = start;
+          qnEnd.value   = end;
+          qnWhen.textContent = fmtRange(start, end);
+          modal.show();
+        },
+
+        select: function(info){
+          document.getElementById('qn-type-act').checked = true;
+          blkAct.style.display  = '';
+          blkTask.style.display = 'none';
+          qnStart.value = info.startStr;
+          qnEnd.value   = info.endStr;
+          qnWhen.textContent = fmtRange(info.startStr, info.endStr);
+          modal.show();
+        },
+
+        eventClick: function(info){
+          const ext = info.event.extendedProps || {};
+          if (ext.type === 'actividad' && ext.idoportunidad) {
+            window.location.href = RAW.routes.crmoportunidades + '?detallesmodal=' + encodeURIComponent(ext.idoportunidad);
+            return;
+          }
+          if (ext.type === 'tarea' && ext.idproyecto) {
+            window.location.href = RAW.routes.proyectoscrm + '?id=' + encodeURIComponent(ext.idproyecto) + '&tab=tareas';
+            return;
+          }
+        },
+
+        eventContent: function(arg){
+          const typ = arg.event.extendedProps?.type || '';
+          const node = document.createElement('div');
+          node.innerHTML = `<strong>${typ === 'actividad' ? 'Act' : 'Tarea'}:</strong> ${arg.event.title}`;
+          return { domNodes: [node] };
+        }
+      });
+
+      calendar.render();
+
+      // Filtros por tipo
+      const chkActs  = document.getElementById('chk-acts');
+      const chkTasks = document.getElementById('chk-tasks');
+      function applyFilters(){
+        wrap.classList.toggle('hide-actividades', !chkActs.checked);
+        wrap.classList.toggle('hide-tareas',      !chkTasks.checked);
+      }
+      chkActs.addEventListener('change', applyFilters);
+      chkTasks.addEventListener('change', applyFilters);
+      applyFilters();
+
+      // Guardar creación
+      document.getElementById('qn-save').addEventListener('click', async ()=>{
+        const isAct = document.getElementById('qn-type-act').checked;
+        const start = qnStart.value;
+        const end   = qnEnd.value;
+
+        try{
+          let payload = {};
+          if (isAct){
+            let oppId = document.getElementById('qn-opp-id').value.trim();
+            if (!oppId){
+              const raw = document.getElementById('qn-opp-ac').value.trim();
+              if (/^\d+$/.test(raw)) oppId = raw;
+            }
+            if (!oppId){ alert('Indica la oportunidad (elige en el buscador o escribe un ID numérico).'); return; }
+
+            const f = (start||'').slice(0,10);
+            let h = (start||'').slice(11,19) || '09:00:00';
+
+            payload = {
+              action: 'new-actividad',
+              idoportunidad: oppId,
+              fecha: f,
+              hora:  h,
+              tipo: (document.getElementById('qn-act-tipo').value || 'Actividad'),
+              prioridad: (document.getElementById('qn-act-prio').value || 'Media'),
+              descripcion: (document.getElementById('qn-act-desc').value || '')
+            };
+          } else {
+            let proyId = document.getElementById('qn-proy-id').value.trim();
+            if (!proyId){
+              const raw = document.getElementById('qn-proy-ac').value.trim();
+              if (/^\d+$/.test(raw)) proyId = raw;
+            }
+            if (!proyId){ alert('Indica el proyecto (elige en el buscador o escribe un ID numérico).'); return; }
+
+            const dStart = (start||'').slice(0,10);
+            let dEnd = (end||'').slice(0,10); if (!dEnd) dEnd = dStart;
+
+           payload = {
+            action: 'new-tarea',
+            idproyecto: proyId || '',
+            nombre: document.getElementById('qn-task-title').value || 'Tarea',
+            idfase: 1,
+            fechainicio: (start||'').slice(0,10) || null,
+            fechafin: (end||start||'').slice(0,10) || null
+            };
+
+          }
+
+          // POST con token FS
+          const fd = new FormData();
+          Object.entries(payload).forEach(([k,v]) => fd.append(k, v==null ? '' : v));
+          const tok = getToken();
+          if (!tok){ alert('Falta token de seguridad. Recarga la página.'); return; }
+          fd.append('multireqtoken', tok);
+
+          const r = await fetch(RAW.routes.me, { method:'POST', body: fd, headers:{'Accept':'application/json'} });
+          const res = await r.json();
+          if (!res || !res.ok) throw new Error(res?.error || 'No se pudo crear');
+
+          // Normaliza el evento para pintar inmediatamente
+          let ev = res.event;
+          if (!ev){
+            if (isAct){
+              const {bg, fg} = getColors('actividad', payload.prioridad);
+              ev = {
+                id: res.id || ('act-' + payload.idoportunidad + '-' + start),
+                title: payload.tipo + (payload.descripcion ? (': ' + payload.descripcion) : ''),
+                start: start,
+                end:   (start ? new Date(new Date(start).getTime() + 60*60000).toISOString().slice(0,19) : null),
+                allDay:false,
+                classNames:['evt-actividad'],
+                backgroundColor:bg, borderColor:bg, textColor:fg,
+                extendedProps:{ type:'actividad', idoportunidad: payload.idoportunidad, estado:'pending', prioridad: payload.prioridad }
+              };
+            } else {
+                  const {bg, fg} = getColors('tarea');
+              ev = {
+                id: res.id || ('tarea-' + payload.idproyecto + '-' + (payload.fechainicio||'')),
+                title: 'Tarea: ' + payload.nombre,
+                start: (payload.fechainicio ? payload.fechainicio + 'T00:00:00' : start),
+                end:   (payload.fechafin    ? payload.fechafin    + 'T23:59:59' : start),
+                allDay:true,
+                classNames:['evt-tarea'],
+                backgroundColor:bg, borderColor:bg, textColor:fg,
+                extendedProps:{ type:'tarea', idproyecto: payload.idproyecto }
+              };
+            }
+          } else {
+            const typ = ev.extendedProps?.type || '';
+            ev.classNames = (ev.classNames||[]).concat(['evt-' + typ]);
+          }
+
+          calendar.addEvent(ev);
+          modal.hide();
+          await refreshToken();
+        }catch(e){
+          alert(e.message || 'Error de red');
+        }
+      });
+    })();
+
+    function getColors(kind, prio){
+  if (kind === 'tarea') return { bg:'#e7f1ff', fg:'#1d4ed8' };
+  const P = { Alta:['#fee2e2','#b91c1c'], Media:['#fff7ed','#9a3412'], Baja:['#dcfce7','#166534'] };
+  const c = P[prio] || ['#e5e7eb','#111827'];
+  return { bg:c[0], fg:c[1] };
+}
+
+    </script>
+  </main>
+</div>
+{% endblock %}

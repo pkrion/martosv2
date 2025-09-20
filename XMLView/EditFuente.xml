@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<view>
+    <columns>
+        <group name='data' numcolumns='8'>
+            <column name='slug' numcolumns='4' order='100'>
+                <widget type='text' fieldname='slug' />
+            </column>
+            <column name='name' numcolumns='4' order='105'>
+                <widget type='text' fieldname='nombre' />
+            </column>
+            <column name='channel' numcolumns='4' order='110'>
+                <widget type='text' fieldname='canal' />
+            </column>
+            <column name='order' numcolumns='4' order='115'>
+                <widget type='number' fieldname='orden' />
+            </column>
+        </group>
+        <group name='state' numcolumns='4'>
+            <column name='active' numcolumns='4' order='120'>
+                <widget type='checkbox' fieldname='is_active' />
+            </column>
+        </group>
+    </columns>
+</view>

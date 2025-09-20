@@ -1,0 +1,12 @@
+.btn-group a.btn[href^="ListEtapa"],
+.btn-group a.btn[href^="ListFuente"],
+.btn-group a.btn[href^="ListSector"],
+.btn-group a.btn[href^="ListRegla"],
+.btn-group a.btn[href^="ListNPS"],
+.btn-group a.btn[href^="ListEtapaHistory"] {
+    display: none !important;
+}
+/* Ocultar botón con title="Recargar" */
+.btn-group a.btn[title="Recargar"] {
+    display: none !important;
+}

@@ -1,0 +1,253 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<view>
+  <columns>
+
+    <!-- ===================== DATOS PRINCIPALES ===================== -->
+    <group name='main' numcolumns='8' icon='fas fa-briefcase' order='100' title='Oportunidad'>
+      <column name='name' numcolumns='4' order='110'>
+        <widget type='text' fieldname='nombre' required='true'/>
+      </column>
+
+      <!-- CLIENTE -->
+      <column name='client' numcolumns='4' order='120'>
+        <widget type='autocomplete' fieldname='codcliente'>
+          <values source='clientes' fieldcode='codcliente' fieldtitle='nombre'/>
+        </widget>
+      </column>
+
+      <!-- VALOR / PROBABILIDAD -->
+      <column name='value' numcolumns='4' order='130'>
+        <widget type='money' fieldname='valor_estimado'/>
+      </column>
+      <column name='prob' numcolumns='4' order='140'>
+        <widget type='number' fieldname='probabilidad' min='0' max='100' step='1'/>
+      </column>
+
+      <!-- ETAPA / FUENTE / SECTOR -->
+      <column name='stage' numcolumns='4' order='150'>
+        <widget type='select' fieldname='idetapa'>
+          <values source='mos_crm_etapas' fieldcode='idetapa' fieldtitle='nombre'/>
+        </widget>
+      </column>
+      <column name='source' numcolumns='4' order='160'>
+        <widget type='select' fieldname='idfuente'>
+          <values source='mos_crm_fuentes' fieldcode='idfuente' fieldtitle='nombre'/>
+        </widget>
+      </column>
+      <column name='sector' numcolumns='4' order='170'>
+        <widget type='select' fieldname='idsector'>
+          <values source='mos_crm_sectores' fieldcode='idsector' fieldtitle='nombre'/>
+        </widget>
+      </column>
+    </group>
+
+    <!-- ===================== ESTADO Y GESTIÓN ===================== -->
+    <group name='status' numcolumns='8' icon='fas fa-clipboard-check' order='200' title='Estado y gestión'>
+      <column name='result' numcolumns='4' order='210'>
+        <widget type='select' fieldname='resultado' translate='true'>
+          <values title='Abierta'>Abierta</values>
+          <values title='Ganada'>Ganada</values>
+          <values title='Perdida'>Perdida</values>
+        </widget>
+      </column>
+
+      <column name='close-date' numcolumns='4' order='220'>
+        <widget type='date' fieldname='fecha_cierre_prevista'/>
+      </column>
+
+      <!-- AGENTE -->
+      <column name='agent' numcolumns='4' order='230'>
+        <widget type='autocomplete' fieldname='codagente'>
+          <values source='agentes' fieldcode='codagente' fieldtitle='nombre'/>
+        </widget>
+      </column>
+
+      <column name='last-activity' numcolumns='4' order='240'>
+        <widget type='datetime' fieldname='ultima_actividad' readonly='true'/>
+      </column>
+
+      <column name='stage-change' numcolumns='4' order='250'>
+        <widget type='datetime' fieldname='fecha_cambio_etapa' readonly='true'/>
+      </column>
+    </group>
+
+    <!-- ===================== DATOS DEL CONTACTO ===================== -->
+    <group name='contact' numcolumns='8' icon='fas fa-user' order='300' title='Datos del contacto'>
+      <column name='contacto_id' numcolumns='4' order='310'>
+        <widget type='autocomplete' fieldname='contacto_id'>
+          <values source='contactos' fieldcode='idcontacto' fieldtitle='nombre'/>
+        </widget>
+      </column>
+      <column name='contacto_nombre' numcolumns='4' order='320'>
+        <widget type='text' fieldname='contacto_nombre'/>
+      </column>
+      <column name='contacto_email' numcolumns='4' order='330'>
+        <widget type='text' fieldname='contacto_email'/>
+      </column>
+      <column name='contacto_telefono' numcolumns='4' order='340'>
+        <widget type='text' fieldname='contacto_telefono'/>
+      </column>
+      <column name='contacto_cargo' numcolumns='4' order='350'>
+        <widget type='text' fieldname='contacto_cargo'/>
+      </column>
+      <column name='contacto_empresa' numcolumns='4' order='360'>
+        <widget type='text' fieldname='contacto_empresa'/>
+      </column>
+    </group>
+
+    <!-- ===================== MENSAJE (UNIFICADO) Y OBJETIVOS ===================== -->
+    <group name='notes' numcolumns='8' icon='fas fa-sticky-note' order='400' title='Mensaje y notas'>
+      <!-- Unificado: el mensaje del formulario se guarda en puntos_dolor -->
+      <column name='puntos_dolor' numcolumns='8' order='410'>
+        <widget type='textarea' fieldname='puntos_dolor'/>
+      </column>
+      <column name='objetivos_negocio' numcolumns='8' order='420'>
+        <widget type='textarea' fieldname='objetivos_negocio'/>
+      </column>
+    </group>
+
+    <!-- ===================== ATRIBUCIÓN FIRST TOUCH (FT) ===================== -->
+    <group name='ft' numcolumns='8' icon='fas fa-shoe-prints' order='500' title='Atribución First Touch (FT)'>
+      <column name='web_channel_ft' numcolumns='4' order='510'>
+        <widget type='text' fieldname='web_channel_ft' readonly='true'/>
+      </column>
+      <column name='web_source_ft' numcolumns='4' order='520'>
+        <widget type='text' fieldname='web_source_ft' readonly='true'/>
+      </column>
+      <column name='web_medium_ft' numcolumns='4' order='530'>
+        <widget type='text' fieldname='web_medium_ft' readonly='true'/>
+      </column>
+      <column name='web_referrer_ft' numcolumns='8' order='540'>
+        <widget type='text' fieldname='web_referrer_ft' readonly='true'/>
+      </column>
+      <column name='web_landing_ft' numcolumns='8' order='550'>
+        <widget type='text' fieldname='web_landing_ft' readonly='true'/>
+      </column>
+      <column name='web_click_id_ft' numcolumns='4' order='560'>
+        <widget type='text' fieldname='web_click_id_ft' readonly='true'/>
+      </column>
+      <column name='web_click_id_type_ft' numcolumns='4' order='570'>
+        <widget type='text' fieldname='web_click_id_type_ft' readonly='true'/>
+      </column>
+    </group>
+
+    <!-- ===================== ATRIBUCIÓN LAST TOUCH (LT) ===================== -->
+    <group name='lt' numcolumns='8' icon='fas fa-hand-pointer' order='600' title='Atribución Last Touch (LT)'>
+      <column name='web_channel_lt' numcolumns='4' order='610'>
+        <widget type='text' fieldname='web_channel_lt' readonly='true'/>
+      </column>
+      <column name='web_source_lt' numcolumns='4' order='620'>
+        <widget type='text' fieldname='web_source_lt' readonly='true'/>
+      </column>
+      <column name='web_medium_lt' numcolumns='4' order='630'>
+        <widget type='text' fieldname='web_medium_lt' readonly='true'/>
+      </column>
+      <column name='web_referrer_lt' numcolumns='8' order='640'>
+        <widget type='text' fieldname='web_referrer_lt' readonly='true'/>
+      </column>
+      <column name='web_landing_lt' numcolumns='8' order='650'>
+        <widget type='text' fieldname='web_landing_lt' readonly='true'/>
+      </column>
+      <column name='web_click_id_lt' numcolumns='4' order='660'>
+        <widget type='text' fieldname='web_click_id_lt' readonly='true'/>
+      </column>
+      <column name='web_click_id_type_lt' numcolumns='4' order='670'>
+        <widget type='text' fieldname='web_click_id_type_lt' readonly='true'/>
+      </column>
+    </group>
+
+    <!-- ===================== SESIÓN / DISPOSITIVO / NAVEGACIÓN ===================== -->
+    <group name='session' numcolumns='8' icon='fas fa-laptop' order='700' title='Sesión y navegación'>
+      <column name='web_session_id' numcolumns='4' order='710'>
+        <widget type='text' fieldname='web_session_id' readonly='true'/>
+      </column>
+      <column name='web_pageviews' numcolumns='4' order='720'>
+        <widget type='number' fieldname='web_pageviews' min='0' step='1' readonly='true'/>
+      </column>
+      <column name='web_device_type' numcolumns='4' order='730'>
+        <widget type='text' fieldname='web_device_type' readonly='true'/>
+      </column>
+      <column name='web_user_agent' numcolumns='8' order='740'>
+        <widget type='textarea' fieldname='web_user_agent' readonly='true'/>
+      </column>
+      <column name='web_current_url' numcolumns='8' order='750'>
+        <widget type='text' fieldname='web_current_url' readonly='true'/>
+      </column>
+      <column name='web_previous_url' numcolumns='8' order='760'>
+        <widget type='text' fieldname='web_previous_url' readonly='true'/>
+      </column>
+
+      <!-- JSON crudo para depurar (readonly) -->
+      <column name='web_recent_pages_json' numcolumns='8' order='770'>
+        <widget type='textarea' fieldname='web_recent_pages_json' readonly='true'/>
+      </column>
+
+      <!-- Desglose legible de últimas 5 páginas -->
+      <column name='recent1' numcolumns='8' order='780'>
+        <widget type='text' fieldname='web_recent_1' readonly='true'/>
+      </column>
+      <column name='recent2' numcolumns='8' order='790'>
+        <widget type='text' fieldname='web_recent_2' readonly='true'/>
+      </column>
+      <column name='recent3' numcolumns='8' order='800'>
+        <widget type='text' fieldname='web_recent_3' readonly='true'/>
+      </column>
+      <column name='recent4' numcolumns='8' order='810'>
+        <widget type='text' fieldname='web_recent_4' readonly='true'/>
+      </column>
+      <column name='recent5' numcolumns='8' order='820'>
+        <widget type='text' fieldname='web_recent_5' readonly='true'/>
+      </column>
+    </group>
+
+    <!-- ===================== ÚLTIMO EVENTO / TÉCNICO ===================== -->
+    <group name='event' numcolumns='8' icon='fas fa-bolt' order='900' title='Último evento'>
+      <column name='web_event_type_last' numcolumns='4' order='910'>
+        <widget type='text' fieldname='web_event_type_last' readonly='true'/>
+      </column>
+      <column name='web_event_id_last' numcolumns='4' order='920'>
+        <widget type='text' fieldname='web_event_id_last' readonly='true'/>
+      </column>
+      <column name='web_origin_last' numcolumns='4' order='930'>
+        <widget type='text' fieldname='web_origin_last' readonly='true'/>
+      </column>
+      <column name='web_remote_ip' numcolumns='4' order='940'>
+        <widget type='text' fieldname='web_remote_ip' readonly='true'/>
+      </column>
+    </group>
+
+    <!-- ===================== FORM / CONSENTIMIENTOS ===================== -->
+    <group name='webform' numcolumns='8' icon='fas fa-file-signature' order='1000' title='Formulario y consentimientos'>
+      <column name='web_form_id' numcolumns='4' order='1010'>
+        <widget type='text' fieldname='web_form_id' readonly='true'/>
+      </column>
+      <column name='web_form_name' numcolumns='4' order='1020'>
+        <widget type='text' fieldname='web_form_name' readonly='true'/>
+      </column>
+      <column name='web_newsletter_optin' numcolumns='4' order='1030'>
+        <widget type='checkbox' fieldname='web_newsletter_optin' readonly='true'/>
+      </column>
+      <column name='web_consentimiento' numcolumns='4' order='1040'>
+        <widget type='checkbox' fieldname='web_consentimiento' readonly='true'/>
+      </column>
+
+      <!-- UTM / REFERER / LANDING explícitos (si llegan aparte de FT/LT) -->
+      <column name='web_utm_source' numcolumns='4' order='1050'>
+        <widget type='text' fieldname='web_utm_source' readonly='true'/>
+      </column>
+      <column name='web_utm_medium' numcolumns='4' order='1060'>
+        <widget type='text' fieldname='web_utm_medium' readonly='true'/>
+      </column>
+      <column name='web_utm_campaign' numcolumns='4' order='1070'>
+        <widget type='text' fieldname='web_utm_campaign' readonly='true'/>
+      </column>
+      <column name='web_referer' numcolumns='8' order='1080'>
+        <widget type='text' fieldname='web_referer' readonly='true'/>
+      </column>
+      <column name='web_first_landing_page' numcolumns='8' order='1090'>
+        <widget type='text' fieldname='web_first_landing_page' readonly='true'/>
+      </column>
+    </group>
+
+  </columns>
+</view>

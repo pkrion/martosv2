@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<view>
+    <columns>
+        <column name='opp' order='100'>
+            <widget type='number' fieldname='idoportunidad'>
+            </widget>
+        </column>
+        <column name='stage' order='105'>
+            <widget type='number' fieldname='idetapa'>
+            </widget>
+        </column>
+        <column name='entered' order='110'>
+            <widget type='date' fieldname='entered_at'>
+            </widget>
+        </column>
+        <column name='left' order='115'>
+            <widget type='date' fieldname='left_at'>
+            </widget>
+        </column>
+    </columns>
+</view>

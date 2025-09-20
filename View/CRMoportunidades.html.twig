@@ -1,0 +1,2728 @@
+{% extends "Master/MenuTemplate.html.twig" %}
+
+{% block body %}
+{{ parent() }}
+{% set data = fsc.dataset %}
+
+<style>
+/* ======== KPIs GLOBAL ======== */
+/* ======== KPIs — diseño sofisticado y adaptable ======== */
+:root{
+  --bg: #ffffff;
+  --fg: #0f172a;
+  --muted: #64748b;
+  --muted-2:#94a3b8;
+  --surface:#f8fafc;
+  --border:#e5e7eb;
+  --ring:#e2e8f0;
+  --shadow: 0 1px 1px rgba(16,24,40,.05), 0 6px 20px rgba(16,24,40,.06);
+  --radius: 14px;
+}
+
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0b1220; --fg:#e5e7eb; --muted:#9aa6b2; --muted-2:#7b8794;
+    --surface:#0f172a; --border:#1f2937; --ring:#2a3443;
+    --shadow: 0 1px 0 rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+  }
+}/* ===== KPIs — versión limpia ===== */
+/* ===== KPIs — versión con colores corporativos ===== */
+:root{
+  --bg:#fff;
+  --fg:#0f172a;
+  --muted:#64748b; --muted-2:#94a3b8;
+  --surface:#f8fafc; --border:#e5e7eb; --ring:#e2e8f0;
+  --shadow:0 1px 1px rgba(16,24,40,.05), 0 6px 20px rgba(16,24,40,.06);
+  --radius:12px;
+  /* Colores marca */
+  --brand-blue:#001C5A;
+  --brand-green:#9BE60B;
+  --brand-orange:#FF6A00;
+  --brand-lightblue:#00C8FF;
+}
+
+/* Contenedor */
+.kpis-wrap{ margin:8px 0 14px; }
+.kpis-grid{
+  display:flex; gap:10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding-top: 10px;
+}
+.kpis-grid > [class*="col-"] {
+  flex: 0 0 auto !important;
+  /* Ancho según contenido */
+  width: auto !important;    /* Ignora el % de Bootstrap */
+}
+/* Tarjeta */
+.kpi-tile{
+  position:relative;
+  overflow:hidden;
+  display:flex; align-items:center; gap:10px;
+  width:100%; min-width:220px; max-width:100%;
+  height:100%; min-height:64px;
+  padding:10px 12px;
+  background: linear-gradient(180deg, var(--bg), color-mix(in oklab, var(--bg), var(--surface) 14%));
+  border:1px solid color-mix(in oklab, var(--border), #0000 35%);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.kpi-tile:hover{
+  transform:translateY(-1px);
+  box-shadow:0 4px 20px rgba(16,24,40,.10);
+}
+
+/* Icono */
+.kpi-ico{
+  width:30px; height:30px; flex:0 0 30px; border-radius:8px;
+  display:grid; place-items:center;
+  font-size:.95rem; color:#fff;
+  background:var(--brand-blue);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);
+}
+
+/* Cuerpo */
+.kpi-body{ min-width:0; display:flex; flex-direction:column; gap:4px; }
+.kpi-label{
+  font-weight:600;
+  font-size:clamp(.66rem,.62rem + .12vw,.72rem);
+  letter-spacing:.03em;
+  text-transform:uppercase;
+  color:var(--muted);
+  line-height:1; white-space:nowrap;
+}
+.kpi-value{
+  font-weight:700;
+  font-size:clamp(.92rem,.88rem + .22vw,1.02rem);
+  line-height:1.1; color:var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+.kpi-sub{
+  color:var(--muted-2);
+  font-weight:500; font-size:.78rem;
+  display:flex;
+  gap:10px; align-items:center;
+}
+
+/* Chips */
+.kpi-chiplist{ display:flex; gap:8px; flex-wrap:wrap; }
+.kpi-chip{
+  display:inline-flex; align-items:center; gap:6px;
+  padding:3px 8px; border-radius:999px;
+  font-size:.8rem; font-weight:600; line-height:1;
+  color:var(--fg);
+  background:var(--surface);
+  border:1px solid color-mix(in oklab, var(--border), #0000 15%);
+}
+
+/* Estados y badges */
+.is-up{
+  color:var(--brand-green);
+}
+.is-down{
+  color:var(--brand-orange);
+}
+.kpi-badge{
+  display:inline-grid; place-items:center; min-width:22px; height:22px;
+  padding:0 6px; border-radius:999px; font-size:.75rem; font-weight:800;
+  background:var(--brand-green); color:#000;
+}
+
+/* Compacto */
+.kpis-grid.kpis-grid--compact .kpi-tile{ min-height:56px; padding:8px 10px;
+}
+.kpis-grid.kpis-grid--compact .kpi-ico{ width:26px; height:26px; font-size:.9rem; }
+.kpis-grid.kpis-grid--compact .kpi-value{ font-size:.95rem; }
+
+/* Responsive */
+@media (max-width:768px){
+  .kpis-grid{ gap:8px;
+  }
+}
+
+/* ---------- Forms Opp ---------- */
+.form-grid{
+  display:grid; gap:10px;
+  grid-template-columns: repeat(12,minmax(0,1fr));
+}
+.form-grid > .col-12{ grid-column: 1 / -1;
+}
+@media (min-width:768px){
+  .form-grid > div:not(.col-12){ grid-column: span 6; }
+}
+
+/* Input groups: valor/prob */
+.input-group .input-group-text{ min-width: 38px; }
+.prob-row{ display:flex; gap:10px;
+  align-items:center; }
+.prob-row .form-control{ width:110px; }
+.prob-row input[type="range"]{ flex:1; }
+.kpi-mini{
+  display:inline-flex; align-items:center; gap:6px;
+  font-weight:700; font-size:.9rem; padding:3px 8px; border-radius:999px;
+  background:#f1f5f9;
+  border:1px solid #e5e7eb;
+}
+.kpi-mini.valor{ background:#14532d; color:#fff; border-color:#0f3f22; }
+
+/* Probabilidad según rango */
+.kpi.prob-0-33   { background: #fee2e2; color: #991b1b;
+} /* rojo claro */
+.kpi.prob-34-66  { background: #fef3c7; color: #92400e; } /* ámbar */
+.kpi.prob-67-100 { background: #dcfce7; color: #166534;
+} /* verde claro */
+
+.kb-metrics{ margin-left:auto; display:flex; align-items:center; gap:8px; }
+.kb-count{
+  min-width:22px; height:22px; padding:0 6px;
+  display:inline-flex; align-items:center; justify-content:center;
+  font-size:.75rem; font-weight:800;
+  color:#fff; background:rgba(255,255,255,.25);
+  border:1px solid rgba(255,255,255,.35); border-radius:999px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.3);
+}
+.kb-total{
+  font-size:.78rem; font-weight:700; color:#fff; opacity:.95;
+  background:rgba(255,255,255,.14);
+  border:1px solid rgba(255,255,255,.25);
+  padding:2px 8px; border-radius:999px;
+}
+
+/* ======== LAYOUT GENERAL ======== */
+.crm-layout { display: grid; grid-template-columns: 240px 1fr; gap: 16px;
+}
+@media (max-width: 992px) { .crm-layout { grid-template-columns: 1fr; } }
+
+.crm-sidebar { position: sticky; top: 76px; align-self: start;
+}
+.crm-sidebar .list-group-item { border: 0; border-radius: 10px; }
+.crm-sidebar .list-group-item.active { background: #0d6efd; color: #fff;
+}
+
+/* ======== KANBAN ======== */
+
+
+.kb-column { background: #fff; border-radius: 14px; box-shadow: 0 1px 6px rgba(0,0,0,.06); }
+.kb-head { padding: 10px 12px;
+  border-bottom: 1px solid #eee; display:flex; align-items:center; gap:8px; }
+.kb-title { font-weight: 600; }
+.kb-badge { display:inline-block; width:10px; height:10px; border-radius:999px;
+}
+
+.kb-body { padding: 8px; display: flex; flex-direction: column; gap: 8px; max-height: 400px; overflow-y: auto; }
+.kb-body::-webkit-scrollbar { width: 8px;
+}
+.kb-body::-webkit-scrollbar-thumb { background: #cfd4da; border-radius: 6px; }
+.kb-body::-webkit-scrollbar-track { background: #f1f3f5; }
+
+.kb-body.drop-hover {
+  background-color: rgba(0, 123, 255, 0.1);
+  border: 2px dashed #007bff;
+  transition: background-color 0.2s ease;
+}
+
+/* ======== TARJETA COMPACTA ======== */
+.opp-card{
+  padding:10px 12px;
+  border-radius:10px;
+  background:#fff;
+  border:1px solid #eee;
+    box-shadow: 0 1px 15px 5px rgb(0 0 0 / 84%) !important;
+}
+.opp-card:hover{ box-shadow:0 4px 10px rgba(0,0,0,.08); background:#fafbff;
+}
+.opp-card:active { cursor: grabbing; transform: scale(1.02); box-shadow: 0 4px 10px rgba(0,0,0,0.25); }
+
+/* ======== CABECERA DE TARJETA ======== */
+.opp-row { display:flex;
+  gap:12px; }
+.opp-main { flex: 1; min-width: 0; }
+.opp-title{ font-weight:600; font-size:1rem; margin:0 0 2px; line-height:1.15; display:flex; align-items:center; gap:8px; }
+.opp-line{ color:#6c757d; overflow:hidden;
+  text-overflow:ellipsis; white-space:nowrap; }
+
+/* ======== KPIs ======== */
+.opp-kpis{ display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 4px; }
+.kpi{ font-size:.78rem; color:#6c757d; background:#f7f7f9; border:1px solid #eee;
+  border-radius:8px; padding:3px 7px; }
+.kpi.danger{ color:#c92a2a; border-color:#ffe3e3; background:#fff5f5; }
+
+/* ======== LATERAL: CONTACTO + CHIP ======== */
+/* Lateral de acciones: chip arriba, botones debajo */
+.opp-actions{
+  width:28px;
+  display:flex; flex-direction:column; align-items:flex-end; gap:6px;
+}
+.opp-actions .chip{
+  order:-1;            /* <-- el chip queda arriba */
+  min-width:22px; height:22px;
+  display:inline-flex; align-items:center;
+  justify-content:center;
+  padding:0 6px; font-size:.72rem; font-weight:700;
+  background:#f1f5ff; border:1px solid #dbe4ff; color:#1c3faa; border-radius:999px;
+}
+.opp-actions .btn{
+  width:24px; height:24px; padding:0; border-radius:8px;
+  display:flex; align-items:center;
+  justify-content:center;
+}
+.opp-actions .btn i{ font-size:.8rem; line-height:1; }
+
+/* Tarjeta más compacta aún */
+.opp-card{ padding:8px 10px; border-radius:10px; border:1px solid #eee;
+  box-shadow:0 1px 3px rgba(0,0,0,.05); }
+.opp-title{ font-size:.95rem; margin:0 0 2px; line-height:1.15; }
+.opp-kpis{ gap:6px; margin:6px 0 4px; }
+.kpi{ font-size:.75rem; padding:2px 6px; border-radius:8px;
+}
+
+/* Footer: fecha + CRUD juntos y más pegados */
+.opp-buttons{ display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:6px; }
+.opp-date{ font-size:.8rem; color:#6c757d; display:flex; align-items:center;
+  gap:6px; }
+.opp-buttons-cta{ display:flex; gap:6px; }
+.opp-buttons-cta .btn{ padding:2px 8px; border-radius:10px; }
+
+/* ======== TOOLTIP ACTIVIDADES ======== */
+.tooltip.tip-acts .tooltip-inner{
+  text-align:left; max-width:260px;
+  padding:8px 10px; border-radius:8px;
+  background:#1f2937; color:#fff; font-size:.85rem;
+}
+.tooltip.tip-acts .tooltip-arrow::before{ border-right-color:#1f2937 !important;
+}
+
+/* ======== COLORES DE ETAPAS ======== */
+.panel-soft        { background: #fafbff;
+  border: 1px solid #e8edff; border-radius: 10px; }
+.panel-soft.warn   { background: #fffaf0; border-color:#ffe8b4;
+}
+.panel-soft.ok     { background: #f6fff6; border-color:#d6f5d6; }
+
+/* ===== Kanban global look ===== */
+:root{
+  --kb-radius: 14px;
+  --kb-gap: 16px;
+  --kb-col-min: 300px;
+  --kb-head-fg: #fff;
+  --kb-badge-bg: rgba(255,255,255,.25);
+}
+
+/* grid más fluido y con gutters cómodos */
+.kanban {
+    display: flex;
+    grid-template-columns: repeat(4, minmax(var(--kb-col-min), 1fr));
+    gap: var(--kb-gap);
+    justify-content: center;
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+/* columna tipo “panel”, header pegajoso, scroll fino en body */
+.kb-column{
+  border-radius:var(--kb-radius);
+  background:#fff;
+  box-shadow:0 8px 30px rgba(16,24,40,.05), 0 1px 2px rgba(16,24,40,.06);
+  display:flex; flex-direction:column; min-width:0;
+  overflow:hidden;
+  min-width: 250px;
+  max-width: 300px;
+}
+
+.kb-head{
+  position:sticky; top:0;
+  z-index:2;
+  display:flex; align-items:center; gap:10px;
+  padding:10px 12px;
+  color:var(--kb-head-fg);
+  /* el fondo lo ponemos inline con el color de etapa en render() */
+}
+.kb-head .kb-title{ font-weight:700;
+  letter-spacing:.2px; }
+.kb-head .kb-badge{
+  display:inline-flex; align-items:center; gap:8px; margin-left:auto;
+  background:var(--kb-badge-bg);
+  border-radius:999px; padding:2px 8px; font-size:.75rem; font-weight:700;
+}
+
+/* body con alto fijo (tu petición) + scroll suave + sombra al desplazar */
+.kb-body{
+  padding:8px;
+  min-height:400px; max-height:400px; overflow:auto;
+  background:#fafafa; /* se sobrescribe con color suave por etapa */
+}
+.kb-body.is-scrolling{
+  box-shadow:inset 0 8px 10px -8px rgba(0,0,0,.1);
+}
+.kb-body::-webkit-scrollbar{ width:8px;
+}
+.kb-body::-webkit-scrollbar-thumb{ background:#d3d7de; border-radius:6px; }
+.kb-body::-webkit-scrollbar-track{ background:transparent; }
+
+/* estado de drop */
+.kb-body.drop-hover{
+  outline:2px dashed currentColor;
+  outline-offset:-4px;
+  filter:saturate(1.05);
+}
+
+/* cabeceras “pill counters” como en el ejemplo */
+.kb-cap{
+  font-size:.75rem; opacity:.9; margin-left:6px;
+}
+.kb-cap .max{ opacity:.8;
+}
+
+/* tarjetas ya las tienes; solo micro-afinados para integrarlas mejor */
+.opp-card{ margin:8px 6px; border:1px solid #eef0f4; }
+.opp-card:hover{ border-color:#e3e7ee; background:#fcfdff;
+}
+
+/* ===== Modal Detalle: tema y pulido ===== */
+#modalDetalles .modal-content{
+  border-radius: 14px;
+  box-shadow: 0 18px 48px rgba(0,0,0,.18), 0 2px 6px rgba(0,0,0,.12);
+  overflow: hidden;
+}
+
+/* Usa --accent (la seteamos desde JS) */
+#modalDetalles{
+  --accent: #0d6efd;
+  /* fallback */
+  --accent-strong: color-mix(in oklab, var(--accent) 90%, #000 10%);
+  --accent-soft: color-mix(in oklab, var(--accent) 14%, #fff 86%);
+}
+
+#modalDetalles .modal-header{
+  background: linear-gradient(180deg,
+    color-mix(in oklab, var(--accent) 96%, #000 0%) 0%,
+    color-mix(in oklab, var(--accent) 86%, #000 0%) 100%);
+  color:#fff;
+  border-bottom: 0;
+}
+
+#modalDetalles .modal-title{ font-weight: 700; }
+#modalDetalles .btn-close{
+  filter: invert(1) grayscale(1) brightness(200%);
+  opacity:.9;
+}
+#modalDetalles .btn-close:hover{ opacity:1;
+}
+
+/* Botón Editar con el accent */
+#modalDetalles #btnEditOpp.btn{
+  background: var(--accent);
+  border-color: var(--accent-strong);
+  color:#fff;
+  box-shadow: 0 2px 8px color-mix(in oklab, var(--accent) 30%, #000 0%);
+}
+#modalDetalles #btnEditOpp.btn:hover{
+  filter: brightness(.95);
+}
+#modalDetalles #btnEditOpp.btn:active{
+  filter: brightness(.9);
+  transform: translateY(1px);
+}
+
+/* Tarjetones laterales del modal (sutileza y contraste) */
+#modalDetalles .border{
+  border-color: #e9edf3 !important;
+  box-shadow: 0 1px 2px rgba(16,24,40,.04);
+}
+
+/* Listas Pendientes/Realizadas: alto fijo + scroll */
+#modalDetalles .scroll-area{
+  max-height: 360px;
+  /* <-- alto fijo */
+  overflow: auto;
+  border-radius: 10px;
+}
+#modalDetalles .scroll-area::-webkit-scrollbar{ width:8px; }
+#modalDetalles .scroll-area::-webkit-scrollbar-thumb{
+  background:#cfd6e3; border-radius:6px;
+}
+#modalDetalles .panel-soft.warn{ background: #fff8eb; border-color:#ffe1b3; }
+#modalDetalles .panel-soft.ok  { background: #eefbf2; border-color:#cbeed4;
+}
+
+/* Ítems de actividad compactos */
+#modalDetalles .act-item{
+  display:flex; gap:8px; align-items:flex-start;
+  padding:6px 4px;
+}
+#modalDetalles .act-meta{ color:#6b7280;
+}
+
+/* Meta–chips del modal de detalles */
+#modalDetalles .md-meta{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+#modalDetalles .md-chip{
+  display:inline-flex; align-items:center; gap:6px;
+  padding:4px 10px;
+  border-radius:999px; font-size:.82rem; font-weight:600;
+  background:#edf2f7; color:#1f2937; border:1px solid #e5e7eb;
+}
+#modalDetalles .md-chip i{ font-size:.9em; opacity:.8;
+}
+
+/* Chips que deben ir “a color” sobre el fondo */
+#modalDetalles .md-chip--accent{
+  background: var(--accent); color:#fff; border-color: transparent;
+  box-shadow: 0 1px 4px color-mix(in oklab, var(--accent) 30%, #000 0%);
+}
+
+/* Estados */
+#modalDetalles .md-chip--ok{ background:#dcfce7; color:#166534; border-color:#bbf7d0; }
+#modalDetalles .md-chip--warn{ background:#fef3c7;
+  color:#92400e; border-color:#fde68a; }
+#modalDetalles .md-chip--bad{ background:#fee2e2; color:#991b1b; border-color:#fecaca; }
+
+/* ===== Filtros compactos y uniformes ===== */
+/* Scoping sin tocar HTML: el card que contiene #flt-q */
+.card:has(#flt-q) {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: none;
+  border-radius: 12px;
+  margin-bottom: 12px !important;
+}
+.card:has(#flt-q) .card-body{
+  /* Pasamos de flex a grid para controlar anchos */
+  display: grid !important;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+  padding: 10px 12px;
+}
+
+/* Altura más fina de controles */
+.card:has(#flt-q) .form-control,
+.card:has(#flt-q) .form-select,
+.card:has(#flt-q) .btn{
+  height: 36px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  line-height: 1.1;
+  border-radius: 10px;
+}
+
+/* Labels discretos */
+.card:has(#flt-q) .form-label{
+  margin-bottom: 4px;
+  font-size: .75rem;
+  color: var(--muted);
+  text-transform: none;
+  letter-spacing: .02em;
+}
+
+/* Layout: [Buscar][Agente][Desde][Hasta][Limpiar] */
+.card:has(#flt-q) > .card-body > div:nth-child(1){ grid-column: span 5;
+} /* Buscar */
+.card:has(#flt-q) > .card-body > div:nth-child(2){ grid-column: span 2;
+} /* Agente */
+.card:has(#flt-q) > .card-body > div:nth-child(3){ grid-column: span 2;
+} /* Desde */
+.card:has(#flt-q) > .card-body > div:nth-child(4){ grid-column: span 2;
+} /* Hasta */
+.card:has(#flt-q) > .card-body > div.ms-auto{
+  grid-column: span 1;
+  justify-self: end;
+  margin-left: 0 !important;
+}
+
+/* Responsive: en tablets estrechas, 2 columnas */
+@media (max-width: 992px){
+  .card:has(#flt-q) .card-body{
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .card:has(#flt-q) > .card-body > div:nth-child(1){ grid-column: span 6;
+  } /* Buscar */
+  .card:has(#flt-q) > .card-body > div:nth-child(2){ grid-column: span 2;
+  }
+  .card:has(#flt-q) > .card-body > div:nth-child(3){ grid-column: span 2; }
+  .card:has(#flt-q) > .card-body > div:nth-child(4){ grid-column: span 2;
+  }
+  .card:has(#flt-q) > .card-body > div.ms-auto{ grid-column: span 2; justify-self: start;
+  }
+}
+
+/* Móviles: una por línea, compacto */
+@media (max-width: 576px){
+  .card:has(#flt-q) .card-body{ grid-template-columns: 1fr;
+  }
+  .card:has(#flt-q) > .card-body > div{ grid-column: 1 / -1 !important;
+  }
+  .card:has(#flt-q) > .card-body > div.ms-auto{ justify-self: stretch; }
+}
+
+/* Botón limpiar más sutil */
+.card:has(#flt-q) #flt-clear{
+  border-color: var(--ring);
+  color: var(--muted);
+}
+.card:has(#flt-q) #flt-clear:hover{
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+/* ===== Ocultar “Resumen” del sidebar bajo navegación ===== */
+.crm-sidebar .card-body hr,
+.crm-sidebar .card-body .small.text-muted,
+.crm-sidebar .card-body ul.small{
+  display: none !important;
+}
+
+.badge.fuente { 
+    font-size: .7rem; 
+    border-radius: 10px; 
+    padding: 3px 8px;
+    /* Añadido para mejor espaciado */
+    color: #333;
+    /* Añadido para asegurar texto oscuro */
+    font-weight: 500;
+    /* Opcional: un poco más de peso a la fuente */
+}
+
+/* === Paleta de colores con mayor contraste === */
+
+.badge-organico { background-color: #A6D9B8;
+} /* Verde menta */
+.badge-social   { background-color: #AECBFA;
+} /* Azul suave */
+.badge-paid     { background-color: #FFC98D;
+} /* Naranja melocotón */
+.badge-directo  { background-color: #D0D0D0; } /* Gris medio */
+.badge-referido { background-color: #D4B8FF;
+} /* Lavanda */
+
+
+/* === Resto de tus estilos (sin cambios) === */
+
+/* SLA (edad de la última actividad) */
+.sla-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+}
+
+.sla-dot.ok    { background-color: #4caf50; }
+.sla-dot.warn  { background-color: #ff9800;
+}
+.sla-dot.late  { background-color: #f44336; }
+
+</style>
+<div id="opp_form-token-provider" class="d-none">{{ formToken() }}</div>
+
+<div class="crm-layout container-fluid mt-3">
+  <aside class="crm-sidebar">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h6 class="text-uppercase text-muted mb-3">CRM</h6>
+        <div class="list-group">
+        <a href="{{ asset('CRMDashboard') }}" class="list-group-item list-group-item-action">
+            <i class="fas fa-chart-line me-2"></i> Dashboard
+          </a>
+       
+          <a href="{{ asset('CRMoportunidades') }}" class="list-group-item list-group-item-action active">
+            <i class="fas fa-columns me-2"></i> Oportunidades
+          </a>  
+          <a href="{{ asset('Flywheel360') }}" class="list-group-item list-group-item-action">
+            <i class="fas fa-circle-notch me-2"></i> Flywheel 360º
+          </a>           
+          <a 
+          href="{{ asset('ProyectosCRM') }}" class="list-group-item list-group-item-action">
+            <i class="fas fa-project-diagram me-2"></i> Proyectos CRM
+          </a>
+          <a href="{{ asset('CalendarioCRM') }}" class="list-group-item list-group-item-action">
+            <i class="fas fa-calendar-alt me-2"></i> Calendario
+          </a>  
+                
+        </div>
+  
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="d-flex align-items-center justify-content-between mb-2">
+      <h1 class="h4 m-0">Oportunidades</h1>
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalNuevaOpp">
+          <i class="fas fa-plus me-2"></i>Nueva oportunidad
+        </button>
+      </div>
+    </div>
+    <div class="kpis-wrap">
+  <div class="kpis-grid">
+    
+    <div class="col-3">
+      <div class="kpi-tile">
+        <div class="kpi-ico"><i class="fas fa-folder-open"></i></div>
+        <div class="kpi-body">
+          <div class="kpi-label">Total abierto</div>
+          <div id="kpi-total" class="kpi-value">—</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-3">
+      <div class="kpi-tile">
+        <div class="kpi-ico"><i class="fas fa-balance-scale"></i></div>
+ 
+        <div class="kpi-body">
+          <div class="kpi-label">Pipeline ponderado</div>
+          <div id="kpi-ponderado" class="kpi-value">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-4">
+      <div class="kpi-tile">
+        <div class="kpi-ico"><i class="fas fa-stream"></i></div>
+        <div class="kpi-body">
+         
+         <div class="kpi-label">Oportunidades</div>
+          <div class="kpi-chiplist">
+            <span class="kpi-chip"><i class="fas fa-circle-notch me-1"></i><span id="kpi-open">0</span></span>
+            <span class="kpi-chip"><i class="fas fa-trophy me-1"></i><span id="kpi-won">0</span></span>
+            <span class="kpi-chip"><i class="fas fa-times-circle me-1"></i><span id="kpi-lost">0</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-2">
+   
+       <div class="kpi-tile kpi-tight">
+        <div class="kpi-ico"><i class="far fa-calendar-check"></i></div>
+        <div class="kpi-body">
+          <div class="kpi-label">Próximo cierre</div>
+          <div id="kpi-next-date" class="kpi-value">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6">
+      <div class="kpi-tile">
+        <div class="kpi-ico"><i class="fas fa-layer-group"></i></div>
+  
+         <div class="kpi-body">
+          <div class="kpi-label">Valor por etapa</div>
+          <div id="kpi-by-stage" class="kpi-chiplist"></div>
+        </div>
+      </div>
+    </div>
+
+    
+
+  </div>
+</div>
+
+
+    <div class="card mb-3">
+      <div class="card-body d-flex flex-wrap gap-2 align-items-end">
+        <div>
+          <label class="form-label mb-1 
+small">Buscar</label>
+          <input id="flt-q" type="search" class="form-control" placeholder="Oportunidad o cliente…">
+        </div>
+
+        <div>
+          <label class="form-label mb-1 small">Agente</label>
+          <select id="flt-agent" class="form-select">
+            <option value="">Todos</option>
+            {% for cod, ag in data.agentes %}
+            
+              <option value="{{ cod }}">{{ ag.nombre }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label class="form-label mb-1 small">Cierre desde</label>
+          <input id="flt-from" type="date" class="form-control">
+        </div>
+
+        <div>
+          
+          <label class="form-label mb-1 small">Cierre hasta</label>
+          <input id="flt-to" type="date" class="form-control">
+        </div>
+
+        <div class="ms-auto">
+          <label class="form-label mb-1 small d-block">&nbsp;</label>
+          <button id="flt-clear" class="btn btn-outline-secondary">Limpiar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="kanban"></div>
+
+    {# 
+================== MODALES ================== #}
+
+    <div class="modal fade" id="modalDetalles" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-xl"><div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Detalle de oportunidad</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <div id="detalles-body" class="mb-3"></div>
+
+    
+          <div class="row g-3">
+            <div class="col-lg-4">
+                <div class="border rounded p-2 h-100 d-flex flex-column">
+                    <div class="fw-semibold mb-2">Contactos del cliente</div>
+                    <div id="detalles-contactos" class="flex-grow-1" style="min-height: 0;">
+                        </div>
+                </div>
+            </div>
+      
+            <div class="col-lg-8">
+              <div class="row g-3">
+                <div class="col-md-6"><div class="border rounded p-2 h-100">
+                  <div class="fw-semibold">Actividades pendientes</div>
+                  <div id="detalles-acts-pend" class="mt-2"></div>
+    
+                </div></div>
+                <div class="col-md-6"><div class="border rounded p-2 h-100">
+                  <div class="fw-semibold">Actividades realizadas</div>
+                  <div id="detalles-acts-done" class="mt-2"></div>
+                </div></div>
+           
+           </div>
+            </div>
+          </div>
+        </div>
+       <div class="modal-footer">
+       <button type="button" class="btn btn-outline-success d-none" id="btnCreatePresupuesto">
+          <i class="fas fa-file-invoice me-1"></i> Crear presupuesto
+        </button>
+        <button type="button" class="btn btn-outline-primary 
+d-none" id="btnCreateProyecto">
+          <i class="fas fa-diagram-project me-1"></i> Crear proyecto
+        </button>
+
+        <button type="button" class="btn btn-outline-primary" id="btnAddActivityModal" data-bs-toggle="modal" data-bs-target="#modalNuevaActividad" data-opp="">
+            <i class="fas fa-plus me-1"></i> Añadir Actividad
+        </button>
+        <button type="button" class="btn btn-primary" id="btnEditOpp">
+          <i class="fas fa-pen me-1"></i> Editar
+        </button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+      </div>
+
+        </div>
+      </div></div>
+    </div>
+
+    <div class="modal fade" id="modalNuevaActividad" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Nueva actividad</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="act-opp-id">
+          <div class="form-grid">
+       
+           <div>
+              <label class="form-label">Tipo</label>
+              <select id="act-tipo" class="form-select">
+                <option>Llamada</option>
+                <option>Reunión</option>
+                <option>Email</option>
+                
+                <option>Tarea</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Prioridad</label>
+              <select id="act-prioridad" class="form-select">
+                <option>Media</option>
+               
+                 <option>Baja</option>
+                <option>Alta</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Fecha</label>
+              <input id="act-fecha" type="date" class="form-control">
+            </div>
+ 
+           <div>
+              <label class="form-label">Hora</label>
+              <input id="act-hora" type="time" class="form-control">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Descripción</label>
+              <textarea id="act-desc" class="form-control" 
+rows="3"></textarea>
+            </div>
+          </div>
+          <div class="subtle mt-2">Se asociará a la oportunidad seleccionada.</div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+          <button id="btn-save-act" class="btn btn-primary">Guardar</button>
+        </div>
+      </div></div>
+    
+    </div>
+
+    <div class="modal fade" id="modalEditarOpp" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-lg"><div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Editar oportunidad</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <form id="form-edit-opp" class="form-grid">
+          
+           <input type="hidden" id="edit-opp-id">
+
+            <div class="col-12">
+              <label class="form-label">Nombre de la oportunidad</label>
+              <input id="edit-opp-nombre" class="form-control" required>
+            </div>
+
+            <div>
+              <label class="form-label">Etapa</label>
+         
+           <select id="edit-opp-etapa" class="form-select"></select>
+            </div>
+            <div>
+              <label class="form-label">Agente</label>
+              <select id="edit-opp-agente" class="form-select"></select>
+            </div>
+
+            <div>
+              
+              <label class="form-label">Fuente</label>
+              <select id="edit-opp-fuente" class="form-select"></select>
+            </div>
+            <div>
+              <label class="form-label">Sector</label>
+              <select id="edit-opp-sector" class="form-select"></select>
+            </div>
+
+            <div>
+    
+           <label class="form-label">Valor estimado</label>
+              <div class="input-group">
+                <span class="input-group-text">€</span>
+                <input id="edit-opp-valor" type="number" step="0.01" class="form-control">
+              </div>
+            </div>
+          
+           <div>
+              <label class="form-label d-flex align-items-center gap-2">
+                Probabilidad (%)
+                <span class="kpi-mini prob-live"><i class="fas fa-percentage"></i><span id="prob-live-edit">0%</span></span>
+              </label>
+              <div class="prob-row">
+             
+               <input id="edit-opp-prob" type="number" min="0" max="100" class="form-control">
+                <input id="edit-opp-prob-range" type="range" min="0" max="100" step="1" class="form-range">
+              </div>
+            </div>
+
+
+            <div>
+              <label class="form-label">Fecha cierre prevista</label>
+              <input 
+id="edit-opp-cierre" type="date" class="form-control">
+            </div>
+            <div>
+              <label class="form-label">Resultado</label>
+              <select id="edit-opp-resultado" class="form-select">
+                <option>Abierta</option>
+                <option>Ganada</option>
+           
+           <option>Perdida</option>
+              </select>
+            </div>
+
+            <div class="col-12 mt-2">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="edit-opp-use-client">
+                <label class="form-check-label" for="edit-opp-use-client">Asociar a 
+cliente</label>
+              </div>
+            </div>
+            <button type="button" class="btn btn-outline-secondary d-none" id="btnCreateClient">
+              <i class="fas fa-user-plus me-1"></i> Crear cliente
+            </button>
+
+            <div id="edit-opp-client-block" class="col-12" style="display:none;">
+              <div class="form-grid">
+                <div>
+                  <label class="form-label">Cliente</label>
+                  <select id="edit-opp-cliente" class="form-select"></select>
+                </div>
+         
+               <div>
+                  <label class="form-label">Contacto del cliente</label>
+                  <select id="edit-opp-contacto" class="form-select"></select>
+                </div>
+              </div>
+              <div class="subtle mt-1">Se usarán los datos del contacto 
+principal para email/teléfono en la tarjeta.</div>
+            </div>
+
+            <div id="edit-opp-lead-block" class="col-12">
+              <div class="form-grid">
+                <div>
+                
+                  <label class="form-label">Contacto nombre</label>
+                  <input id="edit-opp-ct-nombre" class="form-control">
+                </div>
+                <div>
+                  <label class="form-label">Empresa</label>
+                  <input id="edit-opp-ct-empresa" class="form-control">
+     
+           </div>
+                <div>
+                  <label class="form-label">Email</label>
+                  <input id="edit-opp-ct-email" type="email" class="form-control">
+                </div>
+                <div>
+ 
+                   <label class="form-label">Teléfono</label>
+                  <input id="edit-opp-ct-telefono" class="form-control">
+                </div>
+                <div>
+                  <label class="form-label">Cargo</label>
+           
+               <input id="edit-opp-ct-cargo" class="form-control">
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label">Objetivos</label>
+              <textarea id="edit-opp-objetivos" class="form-control" rows="2"></textarea>
+    
+           </div>
+            <div class="col-12">
+              <label class="form-label">Puntos de dolor</label>
+              <textarea id="edit-opp-dolores" class="form-control" rows="2"></textarea>
+            </div>
+            <div class="col-12 mt-2">
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="form-check">
+   
+           <input class="form-check-input" type="checkbox" id="edit-opp-consent">
+        <label class="form-check-label" for="edit-opp-consent">
+          Consentimiento RGPD
+        </label>
+      </div>
+      <small class="text-muted">El contacto ha dado su consentimiento para el tratamiento de datos.</small>
+    </div>
+    <div class="col-md-6">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="edit-opp-newsletter">
+        <label class="form-check-label" for="edit-opp-newsletter">
+   
+               Marketing / Newsletter opt-in
+        </label>
+      </div>
+      <small class="text-muted">Acepta comunicaciones comerciales.</small>
+    </div>
+  </div>
+</div>
+
+
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+          <button id="btn-save-edit-opp" class="btn btn-primary">Guardar</button>
+        
+        </div>
+      </div></div>
+    </div>
+
+    <div class="modal fade" id="modalNuevaOpp" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-lg"><div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Nueva oportunidad</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <form id="form-new-opp" 
+class="form-grid">
+            <div class="col-12">
+              <label class="form-label">Nombre de la oportunidad</label>
+              <input id="new-opp-nombre" class="form-control" required>
+            </div>
+
+            <div>
+              <label class="form-label">Etapa</label>
+             
+             <select id="new-opp-etapa" class="form-select"></select>
+            </div>
+            <div>
+              <label class="form-label">Agente</label>
+              <select id="new-opp-agente" class="form-select"></select>
+            </div>
+
+            <div>
+              <label class="form-label">Fuente</label>
+   
+           <select id="new-opp-fuente" class="form-select"></select>
+            </div>
+            <div>
+              <label class="form-label">Sector</label>
+              <select id="new-opp-sector" class="form-select"></select>
+            </div>
+
+            <div>
+        
+             <label class="form-label">Valor estimado</label>
+              <div class="input-group">
+                <span class="input-group-text">€</span>
+                <input id="new-opp-valor" type="number" step="0.01" class="form-control" value="0">
+              </div>
+            </div>
+            <div>
+ 
+             <label class="form-label d-flex align-items-center gap-2">
+                Probabilidad (%)
+                <span class="kpi-mini prob-live"><i class="fas fa-percentage"></i><span id="prob-live-new">0%</span></span>
+              </label>
+              <div class="prob-row">
+                
+                <input id="new-opp-prob" type="number" min="0" max="100" class="form-control" value="0">
+                <input id="new-opp-prob-range" type="range" min="0" max="100" step="1" class="form-range" value="0">
+              </div>
+            </div>
+
+
+            <div>
+              <label class="form-label">Fecha cierre prevista</label>
+              <input id="new-opp-cierre" 
+type="date" class="form-control">
+            </div>
+            <div>
+              <label class="form-label">Resultado</label>
+              <select id="new-opp-resultado" class="form-select">
+                <option>Abierta</option>
+                <option>Ganada</option>
+            
+           <option>Perdida</option>
+              </select>
+            </div>
+
+            <div class="col-12 mt-2">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="new-opp-use-client">
+                <label class="form-check-label" for="new-opp-use-client">Asociar a cliente</label>
+ 
+             </div>
+                </div>
+
+            <div id="new-opp-client-block" class="col-12" style="display:none;">
+             
+             <div class="form-grid">
+                <div>
+                  <label class="form-label">Cliente</label>
+                  <select id="new-opp-cliente" class="form-select"></select>
+                </div>
+                <div>
+           
+               <label class="form-label">Contacto del cliente</label>
+                  <select id="new-opp-contacto" class="form-select"></select>
+                </div>
+              </div>
+            </div>
+
+            <div 
+id="new-opp-lead-block" class="col-12">
+              <div class="form-grid">
+                <div>
+                  <label class="form-label">Contacto nombre</label>
+                  <input id="new-opp-ct-nombre" class="form-control">
+                </div>
+            
+           <div>
+                  <label class="form-label">Empresa</label>
+                  <input id="new-opp-ct-empresa" class="form-control">
+                </div>
+                <div>
+                  <label class="form-label">Email</label>
+      
+             <input id="new-opp-ct-email" type="email" class="form-control">
+                </div>
+                <div>
+                  <label class="form-label">Teléfono</label>
+                  <input id="new-opp-ct-telefono" class="form-control">
+              
+             </div>
+                <div>
+                  <label class="form-label">Cargo</label>
+                  <input id="new-opp-ct-cargo" class="form-control">
+                </div>
+              </div>
+            </div>
+
+ 
+           <div class="col-12">
+              <label class="form-label">Objetivos</label>
+              <textarea id="new-opp-objetivos" class="form-control" rows="2"></textarea>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Puntos de dolor</label>
+              
+              <textarea id="new-opp-dolores" class="form-control" rows="2"></textarea>
+            </div>
+            <div class="col-12 mt-2">
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="new-opp-consent">
+        <label class="form-check-label" for="new-opp-consent">
+          Consentimiento RGPD
+        </label>
+      </div>
+      <small class="text-muted">El contacto 
+ha dado su consentimiento para el tratamiento de datos.</small>
+    </div>
+    <div class="col-md-6">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="new-opp-newsletter">
+        <label class="form-check-label" for="new-opp-newsletter">
+          Marketing / Newsletter opt-in
+        </label>
+      </div>
+      <small class="text-muted">Acepta comunicaciones comerciales.</small>
+    </div>
+  </div>
+</div>
+
+
+          </form>
+   
+           </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+          <button id="btn-save-new-opp" class="btn btn-primary">Crear</button>
+        </div>
+      </div></div>
+    </div>
+
+  </main>
+</div>
+
+{# ==== Dataset como JSON puro ==== #}
+<script id="crm-dataset" type="application/json">
+{{ fsc.dataset|json_encode(constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES'))|raw }}
+</script>
+
+<script>
+// === Helpers de red (usa el token formToken() que ya pusiste en el DOM) ===
+const BASE = "{{ asset('CRMoportunidades') }}";
+function getToken(){
+  const t = document.querySelector('#opp_form-token-provider input[name="multireqtoken"]');
+  return t ? t.value : '';
+}
+
+async function apiGet(params){
+  const url = `${BASE}?${new URLSearchParams(params)}`;
+  const r = await fetch(url, { headers:{'Accept':'application/json'} });
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return r.json();
+}
+
+async function apiPost(params){
+  const fd = new FormData();
+  Object.entries(params).forEach(([k,v])=> fd.append(k, v==null?'':v));
+  const tok = getToken();
+  if(!tok){
+    alert('Falta token de seguridad. Recarga la página.');
+    throw new Error('Missing multireqtoken');
+  }
+  fd.append('multireqtoken', tok);
+  const r = await fetch(BASE, { method:'POST', body: fd });
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return r.json();
+}
+// Refresca el multireqtoken volviendo a pedir el HTML de la página y
+// copiando el contenido del #opp_form-token-provider
+async function refreshToken(){
+  try{
+    const r = await fetch(BASE, { method: 'GET', headers: { 'Accept': 'text/html' } });
+    const html = await r.text();
+    const doc  = new DOMParser().parseFromString(html, 'text/html');
+    const src  = doc.querySelector('#opp_form-token-provider');
+    const dst  = document.getElementById('opp_form-token-provider');
+    if (src && dst) dst.innerHTML = src.innerHTML;
+  }catch(e){
+    console.warn('No se pudo refrescar el token', e);
+  }
+}
+
+
+// ===== Carga del RAW =====
+const RAW = JSON.parse(document.getElementById('crm-dataset').textContent);
+// Helpers
+function esc(s){ return (s??'').toString().replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
+function escAttr(s){ return esc(s).replace(/'/g,'&#39;'); }
+function url(ctrl){ return "{{ asset('XYZ') }}".replace('XYZ', ctrl);
+}
+function fmtMoney(x){ try { return new Intl.NumberFormat(undefined,{style:'currency',currency:'EUR',maximumFractionDigits:2}).format(+x||0); } catch(e){ return (+(x||0)).toFixed(2); } }
+function safeJSON(obj){ return JSON.stringify(obj).replace(/</g,'\\u003C'); }
+function toast(msg){ const el=document.createElement('div');
+el.className='position-fixed bottom-0 end-0 m-3 alert alert-secondary shadow'; el.textContent=msg; document.body.appendChild(el); setTimeout(()=>el.remove(),2000);
+}
+// Host a partir de landing LT/FT
+function landingHost(card){
+  const url = card.web_first_landing_page || card.web_landing_lt || card.web_landing_ft || '';
+  try { return url ? (new URL(url)).host : ''; } catch(e){ return '';
+  }
+}
+
+// Info de fuente para la card
+function fuenteInfo(card){
+  const f = FUENTES[card.idfuente] || null;
+  const name = f?.nombre ||
+  (card.idfuente ? `Fuente #${card.idfuente}` : '');
+  const slug = f?.slug || '';
+  // prefijo para la clase (organico/social/paid/directo/referido)
+  const pref = slug ? (slug.split('-')[0]) : '';
+  return { name, pref };
+}
+
+// SLA segun horas desde ultima_actividad
+function slaClass(card){
+  if (!card.ultima_actividad) return 'ok';
+  const diffH = (Date.now() - new Date(card.ultima_actividad).getTime()) / 3600e3;
+  if (diffH >= 72) return 'late';
+  if (diffH >= 24) return 'warn';
+  return 'ok';
+}
+
+// Helpers fecha
+function toISODateLoose(s){
+  if(!s) return '';
+  const t = s.trim();
+  let m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(t);
+  if (m) { const [_, dd, mm, yyyy] = m; if (['--0001','0000','-0001'].includes(yyyy)) return ''; return `${yyyy}-${mm}-${dd}`;
+  }
+  m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+  if (m) return t;
+  return '';
+}
+function todayISO(){ return new Date().toISOString().slice(0,10);
+}
+function fmtDateISO(s){ if(!s) return ''; const d=new Date(s); return isNaN(d)?s:d.toLocaleDateString(); }
+function fmtTime(hhmmss){
+  if(!hhmmss) return '';
+  const [h,m] = (hhmmss+'').split(':');
+  const d=new Date(); d.setHours(+h||0,+m||0,0,0);
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+function fmtDateTimeLoose(fecha, hora){
+  // acepta 'YYYY-MM-DD...' y 'DD-MM-YYYY 00:00:00'
+  const dateStr = toISODateLoose(fecha) || fecha;
+  return `${dateStr ?
+  fmtDateISO(dateStr) : ''}${hora ? ' ' + fmtTime(hora) : ''}`.trim();
+}
+function daysBetween(a,b){ return Math.round((b-a)/(1000*60*60*24));
+}
+
+function nearestDateISO(cards){
+  const today = todayISO();
+  const arr = cards
+    .map(c => c.fecha_cierre_iso)
+    .filter(Boolean)
+    .filter(d => d >= today)
+    .sort((a,b)=> a.localeCompare(b));
+  return arr[0] || '';
+}
+
+
+// ==== Estructuras desde RAW ====
+const ETAPAS_LIST = Array.isArray(RAW.etapas)
+  ?
+  RAW.etapas.map(e => ({ id:+e.idetapa, title:e.nombre, color:e.color||null, orden:+(e.orden||0) }))
+            .sort((a,b)=>a.orden-b.orden)
+  : Object.entries(RAW.etapas||{}).map(([id,e]) => ({ id:+id, title:e.nombre||e.title, color:e.color||null, orden:+(e.orden||0) }))
+            .sort((a,b)=>a.orden-b.orden);
+const AGENTES = (() => {
+  if (Array.isArray(RAW.agentes)) { const out={}; RAW.agentes.forEach(a => out[a.codagente] = a); return out; }
+  return RAW.agentes || {};
+})();
+const CLIENTES = (() => {
+  if (Array.isArray(RAW.clientes)) { const out={}; RAW.clientes.forEach(c => out[c.codcliente] = c); return out; }
+  return RAW.clientes || {};
+})();
+const FUENTES = (() => {
+  if (Array.isArray(RAW.fuentes)) {
+    const out = {}; RAW.fuentes.forEach(f => out[+f.idfuente] = f); return out;
+  }
+  return RAW.fuentes || {};
+})();
+const SECTORES = (() => {
+  if (Array.isArray(RAW.sectores)) {
+    const out = {}; RAW.sectores.forEach(s => out[+s.idsector] = s); return out;
+  }
+  return RAW.sectores || {};
+})();
+const CONTACTOS_BY_CLI = Array.isArray(RAW.contactos)
+  ? RAW.contactos.reduce((acc, ct) => {
+      const cc = ct.codcliente || '';
+      (acc[cc] ||= []).push({
+        id:+ct.idcontacto,
+        nombre: [ct.nombre, ct.apellidos].filter(Boolean).join(' ') || ct.nombre || '',
+        email: ct.email || '',
+        telefono: ct.telefono1 || ct.telefono || '',
+        cargo: ct.cargo || '',
+        empresa: ct.empresa || ''
+   
+       });
+      return acc;
+    }, {})
+  : RAW.contactos ||
+  {};
+
+const ACTS_BY_OPP = Array.isArray(RAW.actividades)
+  ? RAW.actividades.reduce((acc, a) => {
+      const id = +a.idoportunidad;
+      (acc[id] ||= []).push({
+        idactividad:+a.idactividad, tipo:a.tipo, fecha:a.fecha, hora:a.hora,
+        descripcion:a.descripcion, prioridad:a.prioridad, completada: !!a.completada
+      });
+      return acc;
+    }, {})
+  : RAW.actividades ||
+  {};
+
+const ALL_CARDS = (RAW.oportunidades || []).map(o => {
+  const iso = toISODateLoose(o.fecha_cierre_prevista);
+  return {
+    id: +o.idoportunidad,
+    title: o.nombre,
+    valor: +o.valor_estimado || 0,
+    probabilidad: +o.probabilidad || 0,
+    codcliente: o.codcliente || '',
+    codagente: o.codagente || '',
+    idetapa: +o.idetapa || 0,
+    fecha_cierre: o.fecha_cierre_prevista || '',
+    fecha_cierre_iso: iso,
+    resultado: o.resultado || 'Abierta',
+    objetivos: o.objetivos_negocio || '',
+    dolores: o.puntos_dolor || '',
+    contacto: {
+ 
+       id: +o.contacto_id || 0,
+      nombre: o.contacto_nombre || '',
+      email: o.contacto_email || '',
+      telefono: o.contacto_telefono || '',
+      cargo: o.contacto_cargo || '',
+      empresa: o.contacto_empresa || '',
+    },
+    idfuente: +o.idfuente || 0,
+    idsector: +o.idsector || 0,
+    ultima_actividad: o.ultima_actividad || '',
+    fecha_cambio_etapa: o.fecha_cambio_etapa || '',
+    // metadatos web (opcionales)
+    web_mensaje: o.web_mensaje ||
+    '',
+    web_utm_source: o.web_utm_source || '',
+    web_utm_medium: o.web_utm_medium ||
+    '',
+    web_utm_campaign: o.web_utm_campaign || '',
+    web_referer: o.web_referer ||
+    '',
+    web_first_landing_page: o.web_first_landing_page || '',
+    web_newsletter_optin: !!o.web_newsletter_optin,
+    web_consentimiento: !!o.web_consentimiento,
+    web_form_id: o.web_form_id ||
+    '',
+    web_form_name: o.web_form_name || '',
+    web_recent_pages_json: o.web_recent_pages_json || '[]',
+  };
+});
+// ==== Filtros y render Kanban ====
+const elKanban = document.querySelector('.kanban');
+const elQ   = document.getElementById('flt-q');
+const elAg  = document.getElementById('flt-agent');
+const elFrom= document.getElementById('flt-from');
+const elTo  = document.getElementById('flt-to');
+const elClr = document.getElementById('flt-clear');
+const clientName = cod => (CLIENTES[cod]?.nombre) || cod || '';
+const matchQuery = (c,q) => !q ||
+  ((c.title||'') + ' ' + clientName(c.codcliente)).toLowerCase().includes(q.toLowerCase());
+const inAgent    = (c,a) => !a || c.codagente === a;
+const inRange = (c, f, t) => {
+  const d = c.fecha_cierre_iso; // YYYY-MM-DD
+  if(!d) return true;
+  if(f && d < f) return false;
+  if(t && d > t) return false;
+  return true;
+};
+function cardHTML(c){
+  const cliente = clientName(c.codcliente);
+  const vencida = c.fecha_cierre_iso && c.fecha_cierre_iso < todayISO();
+
+  const acts = ACTS_BY_OPP[c.id] ||
+  [];
+  const pend = acts.filter(a => !a.completada);
+
+  // Tooltip HTML bonito
+  const tipHTML = pend.length
+    ?
+    pend.slice(0,5).map(a=>{
+        const f = new Date(a.fecha).toLocaleDateString('es-ES');
+        const h = (a.hora||'').slice(0,5);
+        return `• <b>${f}</b>${h?` ${h}`:''} — ${esc(a.tipo)}`;
+      }).join('<br>') + (pend.length>5 ? `<br><i>+${pend.length-5} más…</i>`:'')
+    : '<i>Sin actividades pendientes</i>';
+  const cc = c.contacto || {};
+  const wa = (cc.telefono||'').replace(/\D+/g,'');
+
+  // Clase para probabilidad
+  let probClass = 'prob-0-33';
+  if (+c.probabilidad > 66) probClass = 'prob-67-100';
+  else if (+c.probabilidad > 33) probClass = 'prob-34-66';
+  const fInfo = fuenteInfo(c);
+  const host  = landingHost(c);
+  const sla   = slaClass(c);
+  return `
+  <article class="opp-card" data-idoportunidad="${c.id}" draggable="true"
+           ondragstart="CRM.onDragStart(event, ${c.id})"
+           onclick='CRM.showDetails(${safeJSON(c)})'>
+    <div class="opp-row">
+      <div class="opp-main">
+        <div class="opp-title">
+          <span class="sla-dot ${sla}"></span>
+          <span>${esc(c.title || '')}</span>
+          ${fInfo.name ?
+          `<span class="badge fuente badge-${escAttr(fInfo.pref)}" title="${escAttr(host)}">${esc(fInfo.name)}</span>` : ``}
+        </div>
+
+        <div class="opp-line">
+          ${cliente
+            ?
+            `<i class="fas fa-briefcase me-1"></i><a href="${url('EditCliente')}?code=${c.codcliente}" target="_blank">${esc(cliente)}</a>`
+            : `<span class="text-muted"><i class="fas fa-user me-1"></i> Sin cliente</span>`
+          }
+        </div>
+
+        <div class="opp-kpis">
+          <span class="kpi valor"><i class="fas fa-euro-sign me-1"></i>${fmtMoney(c.valor)}</span>
+          <span class="kpi ${probClass}"><i class="fas fa-percentage me-1"></i>${c.probabilidad||0}%</span>
+        </div>
+
+        <div class="opp-buttons" onclick="event.stopPropagation()">
+ 
+           <div class="opp-date ${vencida ? 'text-danger fw-semibold' : ''}">
+            <i class="far fa-calendar-alt"></i> <span>${c.fecha_cierre ||
+            '—'}</span>
+          </div>
+          <div class="opp-buttons-cta">
+            <button class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#modalNuevaActividad" data-opp="${c.id}">
+              <i class="fas fa-plus"></i>
+            </button>
+            <button class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#modalEditarOpp" data-opp="${c.id}">
+              <i 
+class="fas fa-pen"></i>
+            </button>
+            <button class="btn btn-light btn-sm" onclick="CRM.confirmDelete(${c.id})">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="opp-actions" onclick="event.stopPropagation()">
+        <span class="chip"
+              data-bs-toggle="tooltip"
+              data-bs-html="true"
+              data-tip-class="tip-acts"
+              title="${escAttr(tipHTML)}">${pend.length}</span>
+
+        <a class="btn btn-outline-primary" ${cc.email ?
+        `href="mailto:${escAttr(cc.email)}"` : 'disabled'}><i class="fas fa-envelope"></i></a>
+        <a class="btn btn-outline-primary" ${cc.telefono ?
+        `href="tel:${escAttr(cc.telefono)}"` : 'disabled'}><i class="fas fa-phone"></i></a>
+        <a class="btn btn-outline-success" ${wa ?
+        `target="_blank" href="https://wa.me/${escAttr(wa)}"` : 'disabled'}><i class="fab fa-whatsapp"></i></a>
+      </div>
+    </div>
+  </article>`;
+}
+
+function initTooltips(){
+  document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
+    const cls = el.dataset.tipClass || '';
+    new bootstrap.Tooltip(el, { html: true, customClass: cls });
+  });
+}
+
+function hexToRgba(hex, a){
+  if(!/^#([0-9a-f]{6})$/i.test(hex)) return `rgba(153,153,153,${a})`;
+  const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+function render(){
+  const q = elQ.value.trim(), a = elAg.value, f = elFrom.value, t = elTo.value;
+  const filtered = ALL_CARDS.filter(c => matchQuery(c,q) && inAgent(c,a) && inRange(c,f,t));
+  // KPIs globales (si está definida la función)
+  if (typeof updateGlobalKpis === 'function') {
+    updateGlobalKpis(filtered);
+  }
+  elKanban.innerHTML = '';
+  ETAPAS_LIST.forEach(stage => {
+    const col = document.createElement('section');
+    col.className = 'kb-column';
+
+    // colores
+    const main   = stage.color || '#695cff';
+    const headBg = `linear-gradient(180deg, ${hexToRgba(main,.95)} 0%, ${hexToRgba(main,.85)} 100%)`;
+    const bodyBg = hexToRgba(main,.50);
+
+    col.innerHTML = `
+      <div class="kb-head" style="background:${headBg}">
+        <div class="kb-title">${esc(stage.title)}</div>
+        <div class="kb-metrics">
+          <span class="kb-count">0</span>
+   
+           <span class="kb-total" title="">€ 0,00</span>
+        </div>
+      </div>
+      <div class="kb-body" style="background:${bodyBg}"></div>
+    `;
+
+    const body    = col.querySelector('.kb-body');
+    const cards   = filtered.filter(c => c.idetapa === stage.id);
+    const countEl = col.querySelector('.kb-count');
+    const totalEl = col.querySelector('.kb-total');
+
+    // métricas
+    const total      = cards.reduce((a,c)=> a + (+c.valor||0), 0);
+    const ponderado 
+   = cards.reduce((a,c)=> a + ((+c.valor||0) * ((+c.probabilidad||0)/100)), 0);
+    countEl.textContent = String(cards.length);
+    totalEl.textContent = fmtMoney(total);
+    totalEl.title       = `Valor ponderado: ${fmtMoney(ponderado)}`;
+    // tarjetas
+    if (!cards.length){
+      body.innerHTML = '<div class="text-muted small p-3">Sin tarjetas</div>';
+    } else {
+      cards.forEach(c => body.insertAdjacentHTML('beforeend', cardHTML(c)));
+    }
+
+    // sombra scroll
+    body.addEventListener('scroll', () => {
+      body.classList.toggle('is-scrolling', body.scrollTop > 0);
+    });
+    // DnD
+    body.addEventListener('dragover', e => { e.preventDefault(); body.classList.add('drop-hover'); });
+    body.addEventListener('dragleave', () => body.classList.remove('drop-hover'));
+    body.addEventListener('drop', e => {
+      e.preventDefault(); body.classList.remove('drop-hover');
+      const id = +e.dataTransfer.getData('opp-id') || 0;
+      if(!id) return; CRM.moveOpp(id, stage.id);
+    });
+    elKanban.appendChild(col);
+  });
+
+  initTooltips();
+}
+
+
+
+// ==== API simple para UI ====
+window.CRM = {
+  showDetails(card) {
+    const modalEl = document.getElementById('modalDetalles');
+    if (!modalEl) return;
+    const modal = new bootstrap.Modal(modalEl);
+    const body  = document.getElementById('detalles-body');
+
+    const acts = ACTS_BY_OPP[card.id] || [];
+    const pend = acts.filter(a => !a.completada);
+    const done = acts.filter(a => a.completada);
+    // id para delegados
+    modalEl.dataset.oppId = String(card.id);
+
+    // NUEVO: Asigna el ID al botón "Añadir Actividad" del footer
+    const btnAddAct = document.getElementById('btnAddActivityModal');
+    if(btnAddAct) {
+        btnAddAct.dataset.opp = card.id;
+    }
+    
+    // Color por etapa
+    const stage  = ETAPAS_LIST.find(e => e.id === card.idetapa);
+    const accent = stage?.color || '#0d6efd';
+    modalEl.style.setProperty('--accent', accent);
+
+    // === datos que se usan en botones/contexto y header
+    const etapaName  = stage?.title ||
+    '—';
+    const agentName  = AGENTES[card.codagente]?.nombre || card.codagente || '—';
+    const cierreTxt  = card.fecha_cierre_iso ?
+    fmtDateISO(card.fecha_cierre_iso) : (card.fecha_cierre || '—');
+    const prob       = Math.max(0, Math.min(100, +card.probabilidad || 0));
+    const valorTxt   = fmtMoney(card.valor);
+    const fuenteName = FUENTES[card.idfuente]?.nombre || (card.idfuente ? `Fuente #${card.idfuente}` : '—');
+    const sectorName = SECTORES[card.idsector]?.nombre || (card.idsector ? `Sector #${card.idsector}` : '—');
+    // === Acciones contextuales (solo por ETAPA) ===
+const btnPres = document.getElementById('btnCreatePresupuesto');
+const btnProy = document.getElementById('btnCreateProyecto');
+    // Normalizador robusto (minúsculas y sin tildes)
+const norm = s => (s || '')
+  .toString()
+  .normalize('NFD')
+  .replace(/\p{Diacritic}/gu, '')
+  .toLowerCase()
+  .trim();
+    // aquí usamos el `stage` ya definido más arriba en showDetails
+const etapaN = norm(stage?.title || '');
+    // Visible “Presupuesto” en etapas tipo: Cualificada / Propuesta / Oferta
+const isCualificada = /(cualificad|qualified|propuest|ofert)/.test(etapaN);
+    // Visible “Proyecto” en etapas tipo: Ganada / Cerrada ganada / Closed Won
+const isGanada = /(ganad|cerrad.*ganad|closed.*won)/.test(etapaN);
+
+// Toggle botones
+btnPres?.classList.toggle('d-none', !isCualificada);
+btnProy?.classList.toggle('d-none', !isGanada);
+
+
+    // === Header (resumen compacto, sin desplegable) ===
+const clienteName = card.codcliente ? (CLIENTES[card.codcliente]?.nombre || card.codcliente) : '';
+    const clienteData = card.codcliente ? CLIENTES[card.codcliente] : null;
+    const clienteObs = clienteData ? (clienteData.observaciones || '') : '';
+    const cc = card.contacto || {};
+
+const consentOK  = !!card.web_consentimiento;
+const mktOK      = !!card.web_newsletter_optin;
+    // Web: primeras/últimas páginas + utms + referrer
+const firstLanding = card.web_first_landing_page || card.web_landing_ft || '';
+    const lastLanding  = card.web_landing_lt || '';
+    const utmCampaign  = card.web_utm_campaign || '';
+// Lista de últimas páginas visitadas (acepta array, JSON string, CSV o saltos de línea)
+const recentPages = (() => {
+  const raw = card.web_recent_pages_json || '[]';
+  if (Array.isArray(raw)) return raw;
+  if (typeof raw === 'string') {
+    try {
+      const j = JSON.parse(raw);
+      if (Array.isArray(j)) return j;
+    } catch {}
+    return raw.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+  }
+  return [];
+})().slice(0,5);
+    // Muestra hasta 5; cambia a 3 si lo quieres más corto
+
+const hostOf = (u) => { try { return u ?
+    (new URL(u)).host : ''; } catch { return ''; } };
+    const short  = (u) => {
+  if (!u) return '—';
+  try {
+    const url = new URL(u);
+    return url.host + (url.pathname.length > 1 ? url.pathname : '');
+  } catch { return u; }
+};
+const aLink  = (u, lbl) => u ?
+    `<a href="${escAttr(u)}" target="_blank" rel="noopener">${esc(lbl || u)}</a>` : '—';
+
+body.innerHTML = `
+  <div class="d-flex justify-content-between align-items-start mb-2">
+    <div>
+      <h4 class="mb-1">${esc(card.title || '')}</h4>
+      <div class="md-meta">
+        ${clienteName ? `
+          <span class="md-chip">
+            <i class="fas fa-briefcase"></i>
+            <a href="${url('EditCliente')}?code=${card.codcliente}" target="_blank" class="text-decoration-none">${esc(clienteName)}</a>
+          </span>` : `<span class="md-chip"><i class="fas fa-user"></i> Sin cliente</span>`
+        }
+        ${cc.nombre || cc.email || cc.telefono ? `
+          <span class="md-chip">
+            <i class="fas fa-id-badge"></i> ${esc(cc.nombre || cc.email || cc.telefono || '')}
+          </span>` : ''
+        }
+      </div>
+    </div>
+    <div class="text-end">
+      <div class="md-meta">
+        <span class="md-chip md-chip--accent"><i class="fas fa-layer-group"></i> ${esc(etapaName)}</span>
+        <span class="md-chip"><i class="fas fa-euro-sign"></i> ${esc(valorTxt)}</span>
+        <span class="md-chip"><i class="fas fa-percentage"></i> ${prob}%</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="border rounded p-2 mb-3 bg-light">
+    <div class="fw-semibold small text-muted">OBSERVACIONES DEL CLIENTE</div>
+    <div class="small mt-1 p-1" style="min-height: 3rem; max-height: 90px; overflow-y: auto;">
+      ${clienteObs ? esc(clienteObs).replace(/\n/g, '<br>') : '<span class="text-muted fst-italic">Sin observaciones.</span>'}
+    </div>
+  </div>
+
+  <div class="border rounded p-3 mb-3">
+    <div class="row g-3 align-items-start">
+      <div class="col-lg-5 col-md-6">
+        <div class="fw-semibold mb-2">Origen y Consentimiento</div>
+        <div class="d-flex flex-column gap-2" style="font-size: .9rem;">
+            <div><i class="fas fa-bullhorn fa-fw me-1 text-muted"></i> <strong>Fuente:</strong> ${esc(fuenteName)}</div>
+            <div><i class="fas fa-bullseye fa-fw me-1 text-muted"></i> <strong>Campaña:</strong> ${esc(utmCampaign || '—')}</div>
+            <div><i class="fas fa-industry fa-fw me-1 text-muted"></i> <strong>Sector:</strong> ${esc(sectorName)}</div>
+            <div class="d-flex align-items-center ${consentOK ? 'text-success' : 'text-danger'}"><i class="fas fa-shield-alt fa-fw me-1"></i> <strong>RGPD:</strong> ${consentOK ? 'Aceptado' : 'No aceptado'}</div>
+            <div class="d-flex align-items-center ${mktOK ? 'text-success' : 'text-warning'}"><i class="fas fa-bullhorn fa-fw me-1"></i> <strong>Marketing:</strong> ${mktOK ? 'Aceptado (Opt-in)' : 'No'}</div>
+        </div>
+      </div>
+      <div class="col-lg-7 col-md-6">
+        <div class="fw-semibold mb-2">Navegación Web</div>
+        <ul class="list-unstyled small mb-0">
+          ${firstLanding ? `<li><strong>Primera landing:</strong> ${aLink(firstLanding, short(firstLanding))}</li>` : ''}
+          ${lastLanding ? `<li><strong>Última landing:</strong> ${aLink(lastLanding, short(lastLanding))}</li>` : ''}
+          ${recentPages.length ? `
+            <li class="mt-1"><strong>Últimas 5 páginas:</strong>
+              <ol class="ps-3 mb-0">
+                ${recentPages.map(p => `<li>${(p.title || short(p.url))}</li>`).join('')}
+              </ol>
+            </li>` : ''
+          }
+          ${!firstLanding && !lastLanding && !recentPages.length ? '<li class="text-muted">Sin datos de navegación</li>' : ''}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="border rounded p-2 h-100">
+        <div class="fw-semibold">Objetivos</div>
+        <div class="text-muted mt-1 small">${(esc(card.objetivos || '—')).replace(/\\n/g,'<br>')}</div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="border rounded p-2 h-100">
+        <div class="fw-semibold">Puntos de dolor</div>
+        <div class="text-muted mt-1 small">${(esc(card.dolores || '—')).replace(/\\n/g,'<br>')}</div>
+      </div>
+    </div>
+  </div>
+`;
+// === Contactos (lista lateral)
+    const contWrap = document.getElementById('detalles-contactos');
+    const contacts = (card.codcliente && CONTACTOS_BY_CLI[card.codcliente]) ?
+    CONTACTOS_BY_CLI[card.codcliente] : [];
+    contWrap.innerHTML = `
+        <div class="panel-soft p-2 scroll-area h-100">
+            <ul class="list-unstyled compact mb-0">
+            ${contacts.length ? contacts.map(ct => `
+                <li class="border rounded p-2 mb-2">
+                    <div class="fw-semibold">${esc(ct.nombre || 'Contacto')}</div>
+                    ${ct.cargo ? `<div class="small text-muted">${esc(ct.cargo)}</div>` : ''}
+                    <div class="small mt-1">
+                        ${ct.telefono ? `<div class="d-block text-truncate"><a href="tel:${escAttr(ct.telefono)}"><i class="fas fa-phone fa-fw me-1"></i>${esc(ct.telefono)}</a></div>` : ''}
+                        ${ct.email ? `<div class="d-block text-truncate"><a href="mailto:${escAttr(ct.email)}"><i class="fas fa-envelope fa-fw me-1"></i>${esc(ct.email)}</a></div>` : ''}
+                    </div>
+                </li>
+            `).join('') : `<li class="text-muted p-2">Sin contactos</li>`}
+            </ul>
+        </div>
+    `;
+// === Actividades (pendientes / realizadas)
+    const pendWrap = document.getElementById('detalles-acts-pend');
+    const doneWrap = document.getElementById('detalles-acts-done');
+    const actLi = (a) => {
+      const dt = fmtDateTimeLoose(a.fecha, a.hora);
+      return `
+        <li class="act-item">
+          <input type="checkbox" class="form-check-input mt-1 act-toggle" data-id="${a.idactividad}" ${a.completada ?
+          'checked' : ''}>
+          <div><span class="act-meta">• ${esc(dt)}</span> — <strong>${esc(a.tipo)}</strong>${a.descripcion ?
+          ` · ${esc(a.descripcion)}` : ''}</div>
+        </li>`;
+    };
+    pendWrap.innerHTML = `
+      <div class="panel-soft warn p-2 scroll-area">
+        <ul class="list-unstyled compact mb-0">
+          ${pend.length ?
+          pend.map(actLi).join('') : '<li class="text-muted">Sin pendientes</li>'}
+        </ul>
+      </div>`;
+    doneWrap.innerHTML = `
+      <div class="panel-soft ok p-2 scroll-area">
+        <ul class="list-unstyled compact mb-0">
+          ${done.length ?
+          done.map(actLi).join('') : '<li class="text-muted">Sin realizadas</li>'}
+        </ul>
+      </div>`;
+
+    modal.show();
+  },
+
+  openEdit(oppId){
+    const m = document.getElementById('modalEditarOpp');
+    if (m) {
+      m.dataset.oppId = String(oppId);
+      bootstrap.Modal.getOrCreateInstance(m).show();
+    }
+  },
+
+
+
+
+
+  confirmDelete(id){
+    if(!confirm('¿Eliminar oportunidad #' + id + '?')) return;
+    apiPost({ action: 'delete-opp', id })
+      .then(res => {
+        if(res.ok){
+          toast('Oportunidad eliminada');
+          // Actualiza en memoria y re-render:
+          const idx = ALL_CARDS.findIndex(c => c.id == id);
+          if(idx > -1) { ALL_CARDS.splice(idx,1); }
+          render();
+        }else{
+    
+           alert(res.error || 'No se pudo eliminar la oportunidad');
+        }
+      })
+      .catch(()=>alert('Error de red'))
+      .finally(() => { refreshToken(); });
+  },
+
+  onDragStart(e, id){
+    try{ e.dataTransfer.setData('opp-id', String(id));
+    }
+    catch(_){} // Safari puede dar guerra
+  },
+
+  async moveOpp(id, idetapa){
+    try{
+      const res = await apiPost({ action: 'move', id, idetapa });
+      if(res.ok){
+        const card = ALL_CARDS.find(x => x.id === id);
+        if(card){ card.idetapa = +idetapa;
+        }
+        render();
+        toast('Oportunidad movida');
+      }else{
+        alert(res.error || 'No se pudo mover la oportunidad');
+      }
+    }catch{
+      alert('Error de red');
+    }finally{
+    refreshToken();
+    }
+  },
+  allowDrop(ev) {
+  ev.preventDefault();
+  ev.currentTarget.classList.add('drop-hover');
+},
+
+clearDrop(ev) {
+  ev.currentTarget.classList.remove('drop-hover');
+},
+
+drop(ev, idetapa) {
+  ev.preventDefault();
+  ev.currentTarget.classList.remove('drop-hover');
+  const id = ev.dataTransfer.getData('opp-id');
+  if (id) {
+    this.moveOpp(parseInt(id, 10), parseInt(idetapa, 10));
+  }
+}
+  
+};
+// Botón "Editar" del footer del modal de detalle
+document.getElementById('btnEditOpp')?.addEventListener('click', () => {
+  const modalEl = document.getElementById('modalDetalles');
+  const oppId = modalEl?.dataset?.oppId;
+  if (oppId) {
+    bootstrap.Modal.getInstance(modalEl)?.hide();
+    CRM.openEdit(oppId);
+  }
+});
+function goto(ctrlAndQuery){
+  // admite 'EditPresupuestoCliente?code=123'
+  const [ctrl, query] = String(ctrlAndQuery).split('?', 2);
+  const base = url(ctrl);                        // p.ej.
+  '/EditPresupuestoCliente'
+  const sep  = base.includes('?') ? '&' : '?';
+  // por si tu asset() devuelve ?page=...
+  window.location.href = base + (query ? (sep + query) : '');
+}
+
+// Crear presupuesto
+document.getElementById('btnCreatePresupuesto')?.addEventListener('click', async () => {
+  const oppId = +document.getElementById('modalDetalles')?.dataset?.oppId || 0;
+  if (!oppId) return;
+  try {
+    const res = await apiPost({ action: 'create-presupuesto', id: oppId });
+    if (res?.ok){
+      toast('Presupuesto creado');
+      // opción A: usa la URL que te devuelve el backend
+      if (res.url) goto(res.url);
+      // opción B (aún más robusta): monta con el id
+      // else if (res.idpresupuesto) goto('EditPresupuestoCliente?code=' + res.idpresupuesto);
+    
+    } else {
+      alert(res?.error || 'No se pudo crear el presupuesto');
+    }
+  } catch { alert('Error de red'); }
+  finally { refreshToken(); }
+});
+// Crear proyecto
+document.getElementById('btnCreateProyecto')?.addEventListener('click', async () => {
+  const oppId = +document.getElementById('modalDetalles')?.dataset?.oppId || 0;
+  if (!oppId) return;
+  try {
+    const res = await apiPost({ action: 'create-proyecto', id: oppId });
+    if (res?.ok){
+      toast('Proyecto creado');
+      if (res.url) goto(res.url);
+      // else if (res.idproyecto) goto('EditProyecto?code=' + res.idproyecto);
+    } else {
+      alert(res?.error || 'No se pudo crear el proyecto');
+    }
+  } catch { alert('Error de red'); }
+  finally { 
+  refreshToken(); }
+});
+
+
+
+
+// Delegación para toggles de actividades en el modal de detalle
+const modalDetalles = document.getElementById('modalDetalles');
+if (modalDetalles) {
+  modalDetalles.addEventListener('change', async (ev) => {
+    const t = ev.target;
+    if (!t.classList?.contains('act-toggle')) return;
+
+    const oppId = +(modalDetalles.dataset.oppId || 0);
+    const idact = +t.dataset.id;
+    const comp  = t.checked;
+
+    try{
+      const res = await apiPost({ action: 'update-act', idactividad: idact, completada: comp ? 1 : 0 });
+      if(res.ok){
+        const list = ACTS_BY_OPP[oppId] || [];
+        const it = 
+        list.find(x => x.idactividad === idact);
+        if (it) it.completada = !!comp;
+
+        // Re-pinta SOLO las listas
+        const again = ACTS_BY_OPP[oppId] || [];
+        const p2 = again.filter(a=>!a.completada);
+        const d2 = again.filter(a=>a.completada);
+
+        const pendWrap = document.getElementById('detalles-acts-pend');
+        const doneWrap = document.getElementById('detalles-acts-done');
+
+        const actLi = (a) => {
+  
+           const dt = fmtDateTimeLoose(a.fecha, a.hora);
+          return `
+            <li class="act-item">
+              <input type="checkbox" class="form-check-input mt-1 act-toggle" data-id="${a.idactividad}" ${a.completada ?
+              'checked' : ''}>
+              <div><span class="act-meta">• ${esc(dt)}</span> — <strong>${esc(a.tipo)}</strong>${a.descripcion ?
+              ` · ${esc(a.descripcion)}` : ''}</div>
+            </li>`;
+        };
+        pendWrap.innerHTML = `
+          <div class="panel-soft warn p-2 scroll-area">
+            <ul class="list-unstyled compact mb-0">
+              ${p2.length ?
+              p2.map(actLi).join('') : '<li class="text-muted">Sin pendientes</li>'}
+            </ul>
+          </div>`;
+        doneWrap.innerHTML = `
+          <div class="panel-soft ok p-2 scroll-area">
+            <ul class="list-unstyled compact mb-0">
+              ${d2.length ?
+              d2.map(actLi).join('') : '<li class="text-muted">Sin realizadas</li>'}
+            </ul>
+          </div>`;
+        toast('Actividad actualizada');
+        render(); // <-- refresca el kanban para que las tarjetas no queden desfasadas
+
+      }else{
+        t.checked = !comp;
+        alert(res.error || 'No se pudo actualizar la actividad');
+      }
+    }catch{
+      t.checked = !comp;
+      alert('Error de red');
+    }finally{
+      refreshToken();
+    }
+  });
+}
+
+
+// ==== Utilidades para forms de oportunidades ====
+function fillSelect(el, options, {valueKey='value', labelKey='label', selected}={}){
+  if (!el) return;
+  el.innerHTML = '';
+  options.forEach(opt => {
+    const o = document.createElement('option');
+    o.value = opt[valueKey];
+    o.textContent = opt[labelKey];
+    if (selected != null && String(selected) === String(opt[valueKey])) o.selected = true;
+    el.appendChild(o);
+  });
+}
+
+function optsEtapas(){ return ETAPAS_LIST.map(e => ({ value: e.id, label: e.title }));
+}
+function optsAgentes(){
+  return Object.entries(AGENTES).map(([cod, a]) => ({ value: cod, label: a.nombre || cod }));
+}
+function optsClientes(){
+  return Object.entries(CLIENTES).map(([cod, c]) => ({ value: cod, label: c.nombre || cod }));
+}
+function optsContactosByCliente(cod){
+  const arr = CONTACTOS_BY_CLI[cod] || [];
+  return arr.map(ct => ({ value: ct.id, label: ct.nombre || ('Contacto #' + ct.id) }));
+}
+function optsFuentes(){
+  const src = RAW.fuentes || [];
+  const arr = Array.isArray(src) ? src : Object.values(src||{});
+  return arr.map(f => ({ value: f.idfuente ?? f.id, label: f.nombre || f.label || `Fuente #${f.idfuente||f.id}` }));
+}
+function optsSectores(){
+  const src = RAW.sectores || [];
+  const arr = Array.isArray(src) ? src : Object.values(src||{});
+  return arr.map(s => ({ value: s.idsector ?? s.id, label: s.nombre || s.label || `Sector #${s.idsector||s.id}` }));
+}
+
+// ==== Eventos de filtros ====
+['input','change'].forEach(evt => {
+  ['flt-q','flt-agent','flt-from','flt-to'].forEach(id => {
+    const el=document.getElementById(id); if(el) el.addEventListener(evt, render);
+  });
+});
+if (elClr) {
+  elClr.addEventListener('click', e => {
+    e.preventDefault();
+    ['flt-q','flt-agent','flt-from','flt-to'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    render();
+  });
+}
+
+// ==== Modal Nueva Actividad ====
+const mNewAct = document.getElementById('modalNuevaActividad');
+if (mNewAct) {
+  mNewAct.addEventListener('show.bs.modal', e => {
+    const btn = e.relatedTarget; const id = btn?.dataset?.opp || '';
+    const inp = document.getElementById('act-opp-id'); if (inp) inp.value = id;
+    document.getElementById('act-fecha').value = todayISO();
+    document.getElementById('act-hora').value  = '09:00';
+  });
+  const btnSaveAct = document.getElementById('btn-save-act');
+  if (btnSaveAct) btnSaveAct.addEventListener('click', async () => {
+    const id  = document.getElementById('act-opp-id').value;
+    const tipo= document.getElementById('act-tipo').value;
+    const pri = document.getElementById('act-prioridad').value;
+    const f   = document.getElementById('act-fecha').value;
+    const h   = document.getElementById('act-hora').value || '00:00';
+    const desc= document.getElementById('act-desc').value;
+
+    try{
+      const res = await apiPost({
+        action: 'new-act',
+        idoportunidad: id,
+        tipo, prioridad: pri,
+ 
+               fecha: f, hora: h,
+        descripcion: desc,
+        estado: 'Pendiente',
+        iniciador: 'Agencia'
+      });
+      if(res.ok){
+        const a = res.actividad;
+        ACTS_BY_OPP[a.idoportunidad] ||= [];
+        ACTS_BY_OPP[a.idoportunidad].unshift({
+          idactividad:+a.idactividad,
+          tipo:a.tipo, fecha:a.fecha, 
+          hora:a.hora,
+          descripcion:a.descripcion, prioridad:a.prioridad, completada: !!a.completada
+        });
+        bootstrap.Modal.getInstance(mNewAct)?.hide();
+        toast('Actividad creada');
+        render();
+      }else{
+        alert(res.error || 'No se pudo crear la actividad');
+      }
+    }catch(err){ alert('Error de red'); 
+    }finally{
+      refreshToken();
+    }
+  });
+}
+
+// ==== Modal Editar Oportunidad ====
+const mEdit = document.getElementById('modalEditarOpp');
+if (mEdit) {
+  mEdit.addEventListener('show.bs.modal', e => {
+    let id = e.relatedTarget?.dataset?.opp || mEdit.dataset.oppId || '';
+    const card = ALL_CARDS.find(x => String(x.id) === String(id));
+    if (!card) return;
+
+    // Fill selects base
+    fillSelect(document.getElementById('edit-opp-etapa'),  optsEtapas(),  { selected: card.idetapa });
+    fillSelect(document.getElementById('edit-opp-agente'), optsAgentes(), { selected: card.codagente || '' });
+    // Fuente / Sector
+    fillSelect(document.getElementById('edit-opp-fuente'),  optsFuentes(),  { selected: card.idfuente || '' });
+    fillSelect(document.getElementById('edit-opp-sector'),  optsSectores(), 
+    { selected: card.idsector || '' });
+
+    // Probabilidad slider <-> input
+    const num = document.getElementById('edit-opp-prob');
+    const rng = document.getElementById('edit-opp-prob-range');
+    const live= document.getElementById('prob-live-edit');
+    rng.value = num.value || 0;
+    live.textContent = `${num.value||0}%`;
+    num.addEventListener('input', () => { rng.value = Math.max(0,Math.min(100, num.value||0)); live.textContent = `${rng.value}%`; });
+    rng.addEventListener('input', () => { num.value = rng.value; live.textContent = `${rng.value}%`; });
+
+
+    // Campos base
+    document.getElementById('edit-opp-id').value = card.id;
+    document.getElementById('edit-opp-nombre').value = card.title || '';
+    document.getElementById('edit-opp-valor').value = card.valor || 0;
+    document.getElementById('edit-opp-prob').value  = card.probabilidad || 0;
+    document.getElementById('edit-opp-cierre').value = card.fecha_cierre_iso ||
+    '';
+    document.getElementById('edit-opp-resultado').value = card.resultado || 'Abierta';
+    document.getElementById('edit-opp-objetivos').value = card.objetivos || '';
+    document.getElementById('edit-opp-dolores').value   = card.dolores || '';
+    // RGPD + Newsletter
+document.getElementById('edit-opp-consent').checked   = !!card.web_consentimiento;
+document.getElementById('edit-opp-newsletter').checked = !!card.web_newsletter_optin;
+    // --- Probabilidad: sincroniza input <-> range y el live-pill ---
+{
+  const num  = document.getElementById('edit-opp-prob');
+  const rng  = document.getElementById('edit-opp-prob-range');
+  const live = document.getElementById('prob-live-edit');
+  const set  = (v) => {
+    const x = Math.max(0, Math.min(100, +v || 0));
+    num.value = x; rng.value = x; live.textContent = `${x}%`;
+  };
+  set(num.value);
+  // Para evitar listeners duplicados entre aperturas:
+  num.oninput = (e) => set(e.target.value);
+  rng.oninput = (e) => set(e.target.value);
+}
+    // Lógica con/sin cliente
+    const chk = document.getElementById('edit-opp-use-client');
+    const blockCli  = document.getElementById('edit-opp-client-block');
+    const blockLead = document.getElementById('edit-opp-lead-block');
+
+    function applyUseClient(use){
+      blockCli.style.display  = use ? '' : 'none';
+      blockLead.style.display = use ? 'none' : '';
+    }
+
+    const hasCliente = !!card.codcliente;
+    chk.checked = hasCliente;
+    applyUseClient(hasCliente);
+    // Con cliente
+    const selCli = document.getElementById('edit-opp-cliente');
+    const selCt  = document.getElementById('edit-opp-contacto');
+    fillSelect(selCli, optsClientes(), { selected: card.codcliente || '' });
+    fillSelect(selCt,  optsContactosByCliente(card.codcliente || ''), { selected: (card.contacto?.id || '') });
+    selCli?.addEventListener('change', () => {
+      fillSelect(selCt, optsContactosByCliente(selCli.value), {});
+    });
+
+    chk?.addEventListener('change', () => applyUseClient(chk.checked));
+    // Sin cliente → rellena campos contacto de la tarjeta
+    document.getElementById('edit-opp-ct-nombre').value   = card.contacto?.nombre || '';
+    document.getElementById('edit-opp-ct-email').value    = card.contacto?.email || '';
+    document.getElementById('edit-opp-ct-telefono').value = card.contacto?.telefono || '';
+    document.getElementById('edit-opp-ct-cargo').value    = card.contacto?.cargo ||
+    '';
+    document.getElementById('edit-opp-ct-empresa').value  = card.contacto?.empresa || '';
+    // --- Botón "Crear cliente" si no hay cliente y hay datos de contacto en la opp
+const btnCC = document.getElementById('btnCreateClient');
+if (btnCC) {
+  const hasCliente   = !!card.codcliente;
+  const hasLeadData  = !!(card.contacto?.nombre || card.contacto?.email || card.contacto?.telefono || card.contacto?.empresa);
+
+  btnCC.classList.toggle('d-none', hasCliente || !hasLeadData);
+  btnCC.onclick = async () => {
+    try {
+      // Asegúrate de que la opp ya existe (estás en Editar, así que sí)
+      const res = await apiPost({ action: 'create-client-from-opp', id: card.id });
+      if (!res?.ok) {
+        const det = res?.model_errors ?
+        '\n\n' + JSON.stringify(res.model_errors, null, 2) : '';
+        const db  = res?.db_error ? '\n\nDB: ' + res.db_error : '';
+        console.error('create-client-from-opp FAIL:', res);
+        alert((res?.error || 'No se pudo crear el cliente') + det + db);
+        return;
+      }
+
+      const cli = res.cliente;
+      const ct  = res.contacto;
+      const opp = res.oportunidad;
+      // 1) Actualiza mapas en memoria
+      CLIENTES[cli.codcliente] = cli;
+      CONTACTOS_BY_CLI[cli.codcliente] ||= [];
+      // evita duplicados por idcontacto
+      if (!CONTACTOS_BY_CLI[cli.codcliente].some(x => +x.id === +ct.idcontacto)) {
+        CONTACTOS_BY_CLI[cli.codcliente].push({
+          id: +ct.idcontacto,
+          nombre: ct.nombre || '',
+          email:  ct.email  || '',
+          telefono: ct.telefono1 || ct.telefono || '',
+          cargo: ct.cargo || '',
+         
+           empresa: ct.empresa || ''
+        });
+      }
+
+      // 2) Actualiza la card en memoria
+      const c = ALL_CARDS.find(x => x.id === +opp.idoportunidad);
+      if (c) {
+        c.codcliente = opp.codcliente;
+        c.contacto = {
+          id: +opp.contacto_id ||
+          0,
+          nombre: opp.contacto_nombre ||
+          '',
+          email: opp.contacto_email ||
+          '',
+          telefono: opp.contacto_telefono ||
+          '',
+          cargo: opp.contacto_cargo ||
+          '',
+          empresa: opp.contacto_empresa ||
+          ''
+        };
+      }
+
+      // 3) Refresca selects del modal + UI
+      const selCli = document.getElementById('edit-opp-cliente');
+      const selCt  = document.getElementById('edit-opp-contacto');
+      fillSelect(selCli, optsClientes(), { selected: cli.codcliente });
+      fillSelect(selCt,  optsContactosByCliente(cli.codcliente), { selected: ct.idcontacto });
+      document.getElementById('edit-opp-use-client').checked = true;
+      document.getElementById('edit-opp-client-block').style.display = '';
+      document.getElementById('edit-opp-lead-block').style.display   = 'none';
+
+      toast('Cliente creado y asociado');
+      render();
+    } catch {
+      alert('Error de red');
+    } finally {
+      refreshToken();
+    }
+  };
+}
+
+  });
+
+  const btnSaveEdit = document.getElementById('btn-save-edit-opp');
+  if (btnSaveEdit) btnSaveEdit.addEventListener('click', async () => {
+    const id   = document.getElementById('edit-opp-id').value;
+
+    // Campos comunes
+    const payload = {
+      action: 'save-opp',
+      id,
+      nombre: document.getElementById('edit-opp-nombre').value,
+      idetapa: document.getElementById('edit-opp-etapa').value,
+      codagente: document.getElementById('edit-opp-agente').value,
+      valor_estimado: document.getElementById('edit-opp-valor').value,
+      probabilidad: document.getElementById('edit-opp-prob').value,
+      fecha_cierre_prevista: document.getElementById('edit-opp-cierre').value,
+      resultado: document.getElementById('edit-opp-resultado').value,
+      objetivos_negocio: document.getElementById('edit-opp-objetivos').value,
+   
+       puntos_dolor: document.getElementById('edit-opp-dolores').value,
+      idfuente: document.getElementById('edit-opp-fuente').value || '',
+      idsector: document.getElementById('edit-opp-sector').value || '',
+      web_consentimiento: document.getElementById('edit-opp-consent').checked ?
+      1 : 0,
+web_newsletter_optin: document.getElementById('edit-opp-newsletter').checked ? 1 : 0,
+
+    };
+
+    const useCli = document.getElementById('edit-opp-use-client').checked;
+    if (useCli){
+      payload.codcliente    = document.getElementById('edit-opp-cliente').value || '';
+      payload.contacto_id   = document.getElementById('edit-opp-contacto').value || '';
+      // NO vaciamos contacto_*: los dejamos por si el backend necesita crear/buscar contacto
+      payload.contacto_nombre   = document.getElementById('edit-opp-ct-nombre').value;
+      payload.contacto_email    = document.getElementById('edit-opp-ct-email').value;
+      payload.contacto_telefono = document.getElementById('edit-opp-ct-telefono').value;
+      payload.contacto_cargo    = document.getElementById('edit-opp-ct-cargo').value;
+      payload.contacto_empresa  = document.getElementById('edit-opp-ct-empresa').value;
+    } else {
+      payload.codcliente = '';
+      payload.contacto_id = '';
+      payload.contacto_nombre   = document.getElementById('edit-opp-ct-nombre').value;
+      payload.contacto_email    = document.getElementById('edit-opp-ct-email').value;
+      payload.contacto_telefono = document.getElementById('edit-opp-ct-telefono').value;
+      payload.contacto_cargo    = document.getElementById('edit-opp-ct-cargo').value;
+      payload.contacto_empresa  = document.getElementById('edit-opp-ct-empresa').value;
+    }
+
+
+    try{
+      const res = await apiPost(payload);
+      if(res.ok){
+        const u = res.oportunidad;
+        const card = ALL_CARDS.find(x => x.id === +u.idoportunidad);
+        if (card){
+          card.title = u.nombre;
+          card.valor = +u.valor_estimado || 0;
+          card.probabilidad = +u.probabilidad || 0;
+          card.idetapa = +u.idetapa || 0;
+          card.fecha_cierre = u.fecha_cierre_prevista || '';
+          card.fecha_cierre_iso = toISODateLoose(u.fecha_cierre_prevista || '');
+          card.resultado = u.resultado || 'Abierta';
+          card.objetivos = u.objetivos_negocio || '';
+          card.dolores = u.puntos_dolor || '';
+          card.codcliente = u.codcliente || '';
+          card.contacto = {
+            id: +u.contacto_id ||
+            0,
+            nombre: u.contacto_nombre ||
+            '',
+            email: u.contacto_email ||
+            '',
+            telefono: u.contacto_telefono ||
+            '',
+            cargo: u.contacto_cargo ||
+            '',
+            empresa: u.contacto_empresa ||
+            ''
+          };
+          card.idfuente = +u.idfuente || 0;
+card.idsector = +u.idsector ||
+          0;
+card.web_consentimiento   = !!(+u.web_consentimiento || u.web_consentimiento);
+card.web_newsletter_optin = !!(+u.web_newsletter_optin || u.web_newsletter_optin);
+        }
+        bootstrap.Modal.getInstance(document.getElementById('modalEditarOpp'))?.hide();
+        toast('Oportunidad guardada');
+        render();
+      }else{
+        alert(res.error || 'No se pudo guardar la oportunidad');
+      }
+    }catch{ alert('Error de red'); 
+    }finally{
+      refreshToken();
+    }
+  });
+}
+
+// ==== Modal Nueva Oportunidad ====
+const mNewOpp = document.getElementById('modalNuevaOpp');
+if (mNewOpp) {
+  mNewOpp.addEventListener('show.bs.modal', () => {
+    // Base
+    fillSelect(document.getElementById('new-opp-etapa'),  optsEtapas(), {});
+    fillSelect(document.getElementById('new-opp-agente'), optsAgentes(), {});
+    fillSelect(document.getElementById('new-opp-fuente'),  optsFuentes(),  {});
+    fillSelect(document.getElementById('new-opp-sector'),  optsSectores(), {});
+
+    // sync prob
+    {
+      const num = document.getElementById('new-opp-prob');
+      const rng = document.getElementById('new-opp-prob-range');
+      const live= document.getElementById('prob-live-new');
+      const upd = v => { const x = 
+      Math.max(0,Math.min(100, +v||0)); num.value=x; rng.value=x; live.textContent = x + '%'; };
+      upd(0);
+      num.addEventListener('input', e => upd(e.target.value));
+      rng.addEventListener('input', e => upd(e.target.value));
+    }
+
+    document.getElementById('new-opp-nombre').value = '';
+    document.getElementById('new-opp-valor').value  = 0;
+    document.getElementById('new-opp-prob').value   = 0;
+    document.getElementById('new-opp-cierre').value = '';
+    document.getElementById('new-opp-resultado').value = 'Abierta';
+    document.getElementById('new-opp-objetivos').value = '';
+    document.getElementById('new-opp-dolores').value   = '';
+    // RGPD + Newsletter por defecto desmarcados
+document.getElementById('new-opp-consent').checked   = false;
+document.getElementById('new-opp-newsletter').checked = false;
+
+   // Con/sin cliente
+const chk = document.getElementById('new-opp-use-client');
+const blockCli  = document.getElementById('new-opp-client-block');
+const blockLead = document.getElementById('new-opp-lead-block');
+const selCli = document.getElementById('new-opp-cliente');
+const selCt  = document.getElementById('new-opp-contacto');
+function apply(use){
+  blockCli.style.display  = use ? '' : 'none';
+  blockLead.style.display = use ? 'none' : '';
+  if (use) preloadContacts(); else fillSelect(selCt, [], {});
+}
+
+// precarga contactos del cliente actual y preselecciona el contacto principal si existe
+function preloadContacts(){
+  const cod = selCli.value ||
+  '';
+  const defaultCt =
+    (CLIENTES[cod]?.idcontactofact ?? CLIENTES[cod]?.idcontacto) || '';
+  fillSelect(selCt, optsContactosByCliente(cod), { selected: defaultCt });
+}
+
+// init
+chk.checked = false;
+apply(false);
+
+// clientes y contactos
+fillSelect(selCli, optsClientes(), {});
+selCli?.addEventListener('change', preloadContacts);
+// al activar el switch, carga los contactos del cliente seleccionado
+chk?.addEventListener('change', () => apply(chk.checked));
+// limpia contacto lead
+['new-opp-ct-nombre','new-opp-ct-email','new-opp-ct-telefono','new-opp-ct-cargo','new-opp-ct-empresa']
+  .forEach(id => { const el=document.getElementById(id); if (el) el.value=''; });
+
+  });
+
+  const btnSaveNew = document.getElementById('btn-save-new-opp');
+  if (btnSaveNew) btnSaveNew.addEventListener('click', async () => {
+    // Básicos
+    const payload = {
+      action: 'new-opp',
+      nombre: document.getElementById('new-opp-nombre').value,
+      idetapa: document.getElementById('new-opp-etapa').value,
+      codagente: document.getElementById('new-opp-agente').value,
+      valor_estimado: document.getElementById('new-opp-valor').value || 0,
+      probabilidad: document.getElementById('new-opp-prob').value || 0,
+      fecha_cierre_prevista: document.getElementById('new-opp-cierre').value || '',
+      resultado: document.getElementById('new-opp-resultado').value,
+      objetivos_negocio: document.getElementById('new-opp-objetivos').value,
+      puntos_dolor: document.getElementById('new-opp-dolores').value,
+      
+      idfuente: document.getElementById('new-opp-fuente').value || '',
+      idsector: document.getElementById('new-opp-sector').value || '',
+      web_consentimiento: document.getElementById('new-opp-consent').checked ? 1 : 0,
+web_newsletter_optin: document.getElementById('new-opp-newsletter').checked ?
+      1 : 0,
+
+    };
+
+    const useCli = document.getElementById('new-opp-use-client').checked;
+    if (useCli){
+  payload.codcliente    = document.getElementById('new-opp-cliente').value || '';
+  payload.contacto_id   = document.getElementById('new-opp-contacto').value || '';
+  // NO vaciamos contacto_*: igual que en editar
+  payload.contacto_nombre   = document.getElementById('new-opp-ct-nombre').value;
+  payload.contacto_email    = document.getElementById('new-opp-ct-email').value;
+  payload.contacto_telefono = document.getElementById('new-opp-ct-telefono').value;
+  payload.contacto_cargo    = document.getElementById('new-opp-ct-cargo').value;
+  payload.contacto_empresa  = document.getElementById('new-opp-ct-empresa').value;
+} else {
+  payload.codcliente = '';
+  payload.contacto_id = '';
+  payload.contacto_nombre   = document.getElementById('new-opp-ct-nombre').value;
+  payload.contacto_email    = document.getElementById('new-opp-ct-email').value;
+  payload.contacto_telefono = document.getElementById('new-opp-ct-telefono').value;
+  payload.contacto_cargo    = document.getElementById('new-opp-ct-cargo').value;
+  payload.contacto_empresa  = document.getElementById('new-opp-ct-empresa').value;
+}
+
+
+   try{
+  const res = await apiPost(payload);
+  if(res.ok){
+    const o = res.oportunidad || {};
+    // 1) Añade la nueva card al tablero en memoria
+    ALL_CARDS.push({
+      id: +o.idoportunidad,
+      title: o.nombre,
+      valor: +o.valor_estimado || 0,
+      probabilidad: +o.probabilidad || 0,
+      codcliente: o.codcliente || '',
+      codagente: o.codagente || '',
+      idetapa: +o.idetapa || 0,
+      fecha_cierre: o.fecha_cierre_prevista || '',
+      fecha_cierre_iso: toISODateLoose(o.fecha_cierre_prevista || ''),
+      resultado: o.resultado || 'Abierta',
+ 
+       objetivos: o.objetivos_negocio || '',
+      dolores: o.puntos_dolor || '',
+      contacto: {
+        id: +o.contacto_id || 0,
+        nombre: o.contacto_nombre || '',
+        email: o.contacto_email || '',
+        telefono: o.contacto_telefono || '',
+        cargo: o.contacto_cargo || '',
+        empresa: o.contacto_empresa || '',
+      },
+    
+       idfuente: +o.idfuente || 0,
+      idsector: +o.idsector || 0,
+      web_consentimiento: !!(+o.web_consentimiento || o.web_consentimiento),
+      web_newsletter_optin: !!(+o.web_newsletter_optin ||
+      o.web_newsletter_optin),
+    });
+
+    // 2) AUTOCREATE CLIENTE (si está marcado y la opp no quedó asociada)
+    const autoCreate = document.getElementById('new-opp-autocreate')?.checked;
+    if (autoCreate && (!o.codcliente)) {
+      try {
+        const res2 = await apiPost({ action: 'create-client-from-opp', id: o.idoportunidad });
+        if (res2?.ok) {
+          const cli = res2.cliente, ct = res2.contacto, opp = res2.oportunidad;
+          // cachea cliente/contacto para selects
+          CLIENTES[cli.codcliente] = cli;
+          CONTACTOS_BY_CLI[cli.codcliente] ||= [];
+          if (!CONTACTOS_BY_CLI[cli.codcliente].some(x => +x.id === +ct.idcontacto)) {
+            CONTACTOS_BY_CLI[cli.codcliente].push({
+              id: +ct.idcontacto,
+              nombre: ct.nombre || '',
+              email:  ct.email  || '',
+              telefono: ct.telefono1 || ct.telefono || '',
+            
+               cargo: ct.cargo || '',
+              empresa: ct.empresa || ''
+            });
+          }
+
+          // actualiza la card recién insertada
+          const c = ALL_CARDS.find(x => x.id === +opp.idoportunidad);
+          if (c) {
+            c.codcliente = opp.codcliente;
+            c.contacto = {
+              id: +opp.contacto_id ||
+              0,
+              nombre: opp.contacto_nombre ||
+              '',
+              email: opp.contacto_email ||
+              '',
+              telefono: opp.contacto_telefono ||
+              '',
+              cargo: opp.contacto_cargo ||
+              '',
+              empresa: opp.contacto_empresa ||
+              ''
+            };
+          }
+          toast('Cliente creado y asociado');
+        } else {
+          alert(res2?.error || 'No se pudo crear el cliente');
+        }
+      } catch {
+        alert('Error de red');
+      }
+    }
+
+    // 3) Cierra, avisa y repinta (después del autocreate)
+    bootstrap.Modal.getInstance(document.getElementById('modalNuevaOpp'))?.hide();
+    toast('Oportunidad creada');
+    render();
+
+  }else{
+    alert(res.error || 'No se pudo crear la oportunidad');
+  }
+}catch{
+  alert('Error de red');
+}finally{
+  refreshToken();
+}
+  });
+}
+function updateGlobalKpis(cards){
+  // Estados
+  const abiertas = cards.filter(c => (c.resultado || 'Abierta') === 'Abierta');
+  const ganadas  = cards.filter(c => c.resultado === 'Ganada');
+  const perdidas = cards.filter(c => c.resultado === 'Perdida');
+  // Totales €
+  const totalAbierto = abiertas.reduce((s,c)=> s + (+c.valor||0), 0);
+  const ponderado    = abiertas.reduce((s,c)=> s + ((+c.valor||0) * ((+c.probabilidad||0)/100)), 0);
+  // Próximo cierre
+  const proxISO = nearestDateISO(abiertas);
+  const proxTxt = proxISO ? fmtDateISO(proxISO) : '—';
+  // Valor por etapa (solo abiertas)
+  const valByStage = {};
+  abiertas.forEach(c => { valByStage[c.idetapa] = (valByStage[c.idetapa] || 0) + (+c.valor||0); });
+  let chipsStage = ETAPAS_LIST
+    .filter(e => valByStage[e.id] > 0)
+    .map(e => `<span class="kpi-chip">${esc(e.title)}: ${esc(fmtMoney(valByStage[e.id]))}</span>`)
+    .join('');
+  if (!chipsStage) chipsStage = '<span class="kpi-sub">Sin valor</span>';
+
+  // Utilidades de pintado
+  const setTxt  = (id, v) => { const el = document.getElementById(id);
+  if (el) el.textContent = v; };
+  const setHtml = (id, v) => { const el = document.getElementById(id);
+  if (el) el.innerHTML   = v; };
+
+  // Pintar
+  setTxt('kpi-total',      fmtMoney(totalAbierto));
+  setTxt('kpi-ponderado',  fmtMoney(ponderado));
+  setTxt('kpi-open',       abiertas.length);
+  setTxt('kpi-won',        ganadas.length);
+  setTxt('kpi-lost',       perdidas.length);
+  setTxt('kpi-next-date',  proxTxt);
+  setHtml('kpi-by-stage',  chipsStage);
+}
+
+
+
+// --- Autoopen por URL: editmodal / detallesmodal ----------------------------
+function getModalIntent() {
+  const href = decodeURIComponent(location.href);
+  const pick = (name) => {
+    // 1) Query param ?name=123
+    const sp = new URLSearchParams(location.search);
+    const qv = sp.get(name);
+    if (qv && /^\d+$/.test(qv)) return +qv;
+    // 2) Hash #name=123
+    const hv = new URLSearchParams(location.hash.replace(/^#/, '?')).get(name);
+    if (hv && /^\d+$/.test(hv)) return +hv;
+    // 3) Texto suelto / rutas: .../name/123, "name 123", "name=123"
+    const m = new RegExp(`${name}[\\s=\\/]+(\\d+)`, 'i').exec(href);
+    if (m) return +m[1];
+
+    return null;
+  };
+
+  return {
+    editId:      pick('editmodal'),
+    detailsId:   pick('detallesmodal')
+  };
+}
+
+function openFromURL() {
+  const { editId, detailsId } = getModalIntent();
+  if (editId) {
+    const exists = ALL_CARDS.some(c => c.id === +editId);
+    if (exists) CRM.openEdit(+editId);
+    return;
+    // prioridad al edit si vienen ambos
+  }
+
+  if (detailsId) {
+    const card = ALL_CARDS.find(c => c.id === +detailsId);
+    if (card) CRM.showDetails(card);
+  }
+}
+
+// Llamada inicial tras pintar por primera vez
+render();
+openFromURL();
+
+</script>
+
+{% endblock %}

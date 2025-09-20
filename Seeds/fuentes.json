@@ -1,0 +1,25 @@
+[
+  { "slug": "directo",             "nombre": "Tráfico directo",      "canal": "direct",  "orden": 1,  "is_active": true },
+
+  { "slug": "organico-google",     "nombre": "Orgánico Google",      "canal": "organic", "orden": 10, "is_active": true },
+  { "slug": "organico-bing",       "nombre": "Orgánico Bing",        "canal": "organic", "orden": 11, "is_active": true },
+  { "slug": "organico-duckduckgo", "nombre": "Orgánico DuckDuckGo",  "canal": "organic", "orden": 12, "is_active": true },
+  { "slug": "organico-otros",      "nombre": "Orgánico (otros)",     "canal": "organic", "orden": 19, "is_active": true },
+
+  { "slug": "social-facebook",     "nombre": "Social Facebook",      "canal": "social",  "orden": 20, "is_active": true },
+  { "slug": "social-instagram",    "nombre": "Social Instagram",     "canal": "social",  "orden": 21, "is_active": true },
+  { "slug": "social-linkedin",     "nombre": "Social LinkedIn",      "canal": "social",  "orden": 22, "is_active": true },
+  { "slug": "social-x",            "nombre": "Social X/Twitter",     "canal": "social",  "orden": 23, "is_active": true },
+  { "slug": "social-whatsapp",     "nombre": "Social WhatsApp",      "canal": "social",  "orden": 24, "is_active": true },
+  { "slug": "social-youtube",      "nombre": "Social YouTube",       "canal": "social",  "orden": 25, "is_active": true },
+  { "slug": "social-reddit",       "nombre": "Social Reddit",        "canal": "social",  "orden": 26, "is_active": true },
+  { "slug": "social-otros",        "nombre": "Social (otros)",       "canal": "social",  "orden": 29, "is_active": true },
+
+  { "slug": "referido",            "nombre": "Referido",             "canal": "referral","orden": 30, "is_active": true },
+
+  { "slug": "paid-google-cpc",     "nombre": "Paid Google (CPC)",    "canal": "paid",    "orden": 40, "is_active": true },
+  { "slug": "paid-bing-cpc",       "nombre": "Paid Bing (CPC)",      "canal": "paid",    "orden": 41, "is_active": true },
+  { "slug": "paid-facebook-cpc",   "nombre": "Paid Facebook (CPC)",  "canal": "paid",    "orden": 42, "is_active": true },
+  { "slug": "paid-tiktok-cpc",     "nombre": "Paid TikTok (CPC)",    "canal": "paid",    "orden": 43, "is_active": true },
+  { "slug": "paid-twitter-cpc",    "nombre": "Paid X/Twitter (CPC)", "canal": "paid",    "orden": 44, "is_active": true }
+]

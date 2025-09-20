@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list>
+    <title>Reglas de Automatización</title>
+    <model>ReglaAutomatizacion</model>
+    <order>1070</order>
+    <icon>fas fa-robot</icon>
+    <menu>CRM</menu>
+
+    <columns>
+        <column name="nombre" order="100">
+            <widget type="text" fieldname="nombre"/>
+        </column>
+
+        <column name="etapa_origen" order="110">
+            <widget type="select" fieldname="idetapa_origen">
+                <values source="mos_crm_etapas" fieldcode="idetapa" fieldtitle="nombre"/>
+            </widget>
+        </column>
+
+        <column name="accion" order="120">
+            <widget type="text" fieldname="accion"/>
+        </column>
+
+        <column name="dias_posteriores" order="130">
+            <widget type="number" fieldname="dias_posteriores"/>
+        </column>
+
+        <column name="dias_max_etapa" order="140">
+            <widget type="number" fieldname="dias_max_etapa"/>
+        </column>
+
+        <column name="activa" order="150" display="center">
+            <widget type="checkbox" fieldname="is_active"/>
+        </column>
+    </columns>
+
+    <actions>
+        <action type="edit"/>
+        <action type="delete"/>
+        <action type="new"/>
+    </actions>
+</list>

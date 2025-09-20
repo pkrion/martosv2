@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table>
+  <column>
+    <name>health_score_actual</name>
+    <type>integer</type>
+    <default>0</default>
+  </column>
+  <column>
+    <name>last_nps_score</name>
+    <type>integer</type>
+    <default>0</default>
+  </column>
+  <column>
+    <name>fuente_lead</name>
+    <type>character varying(60)</type>
+  </column>
+  <column>
+    <name>segmento</name>
+    <type>character varying(60)</type>
+  </column>
+  <column>
+    <name>referidos_por_cliente</name>
+    <type>integer</type>
+    <default>0</default>
+  </column>
+  <column>
+    <name>idsector</name>
+    <type>integer</type>
+  </column>
+  <column>
+    <name>idfuente</name>
+    <type>integer</type>
+  </column>
+</table>

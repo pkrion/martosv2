@@ -1,0 +1,72 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<view>
+    <columns>
+        <!-- ================= GRUPO PRINCIPAL ================ -->
+        <group name='main' numcolumns='8' icon='fas fa-tasks'>
+
+            <!-- Tipo de actividad -->
+            <column name='type' numcolumns='4' order='100'>
+                <widget type='select' fieldname='tipo' required='true'>
+                    <values title='call'>Llamada</values>
+                    <values title='email'>Correo</values>
+                    <values title='meeting'>Reunión</values>
+                    <values title='task'>Tarea</values>
+                </widget>
+            </column>
+
+            <!-- Oportunidad -->
+            <column name='opp' numcolumns='4' order='105'>
+                <widget type='autocomplete'
+                        fieldname='idoportunidad'
+                        onclick='EditOportunidad'>
+                    <values source='oportunidades'
+                            fieldcode='idoportunidad'
+                            fieldtitle='nombre'/>
+                </widget>
+            </column>
+
+            <!-- Fecha + hora -->
+            <column name='date' numcolumns='4' order='110'>
+                <widget type='date' fieldname='fecha' required='true'/>
+            </column>
+
+            <column name='time' numcolumns='4' order='115'>
+                <widget type='text' fieldname='hora'/>
+            </column>
+
+            <!-- Descripción -->
+            <column name='desc' numcolumns='8' order='120'>
+                <widget type='textarea' fieldname='descripcion'/>
+            </column>
+        </group>
+
+        <!-- =========== GRUPO ESTADO / RESPONSABLE =========== -->
+        <group name='status' numcolumns='4'>
+
+            <!-- Prioridad -->
+            <column name='priority' numcolumns='4' order='125'>
+                <widget type='select' fieldname='prioridad' translate='true'>
+                    <values title='high'>Alta</values>
+                    <values title='medium'>Media</values>
+                    <values title='low'>Baja</values>
+                </widget>
+            </column>
+
+            <!-- Completada -->
+            <column name='done' numcolumns='4' order='130'>
+                <widget type='checkbox' fieldname='completada'/>
+            </column>
+
+            <!-- Agente -->
+            <column name='agent' numcolumns='4' order='135'>
+                <widget type='autocomplete'
+                        fieldname='codagente'
+                        onclick='EditAgente'>
+                    <values source='agentes'
+                            fieldcode='codagente'
+                            fieldtitle='nombre'/>
+                </widget>
+            </column>
+        </group>
+    </columns>
+</view>

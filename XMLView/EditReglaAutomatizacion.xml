@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<view>
+    <columns>
+        <group name='main' numcolumns='8'>
+            <column name='stage_origin' numcolumns='4' order='100'>
+                <widget type='text' fieldname='etapa_origen' />
+            </column>
+            <column name='type_act' numcolumns='4' order='105'>
+                <widget type='text' fieldname='tipo_actividad' />
+            </column>
+            <column name='descr' numcolumns='8' order='110'>
+                <widget type='textarea' fieldname='descripcion_actividad' />
+            </column>
+        </group>
+        <group name='timing' numcolumns='4'>
+            <column name='days_after' numcolumns='4' order='115'>
+                <widget type='number' fieldname='dias_posteriores' />
+            </column>
+            <column name='priority' numcolumns='4' order='120'>
+                <widget type='select' fieldname='prioridad_actividad' />
+            </column>
+            <column name='days_max' numcolumns='4' order='125'>
+                <widget type='number' fieldname='dias_max_etapa' />
+            </column>
+        </group>
+    </columns>
+</view>

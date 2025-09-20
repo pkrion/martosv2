@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table>
+    <column>
+        <name>idetapa</name>
+        <type>serial</type>
+        <null>NO</null>
+        <default>nextval('mos_crm_etapas_idetapa_seq'::regclass)</default>
+    </column>
+    <column>
+        <name>slug</name>
+        <type>character varying(64)</type>
+        <null>NO</null>
+    </column>
+    <column>
+        <name>nombre</name>
+        <type>character varying(100)</type>
+        <null>NO</null>
+    </column>
+    <column>
+        <name>orden</name>
+        <type>integer</type>
+        <default>1</default>
+    </column>
+    <column>
+        <name>color</name>
+        <type>character varying(7)</type>
+        <default>'#cccccc'</default>
+    </column>
+    <column>
+        <name>probabilidad_default</name>
+        <type>integer</type>
+        <default>0</default>
+    </column>
+    <column>
+        <name>is_won</name>
+        <type>boolean</type>
+        <default>false</default>
+    </column>
+    <column>
+        <name>is_lost</name>
+        <type>boolean</type>
+        <default>false</default>
+    </column>
+    <column>
+        <name>is_active</name>
+        <type>boolean</type>
+        <default>true</default>
+    </column>
+
+    <constraint>
+        <name>mos_crm_etapas_pkey</name>
+        <type>PRIMARY KEY (idetapa)</type>
+    </constraint>
+    <constraint>
+        <name>mos_crm_etapas_slug_key</name>
+        <type>UNIQUE (slug)</type>
+    </constraint>
+</table>

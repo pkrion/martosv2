@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table name="oportunidades">
+    <!-- PK -->
+    <column>
+        <name>idoportunidad</name>
+        <type>serial</type>
+        <null>NO</null>
+    </column>
+
+    <!-- Core -->
+    <column><name>nombre</name>                 <type>varchar(255)</type>  <null>NO</null></column>
+    <column><name>codcliente</name>             <type>varchar(6)</type></column>
+    <column><name>codagente</name>              <type>varchar(4)</type></column>
+    <column><name>valor_estimado</name>         <type>double</type></column>
+    <column><name>probabilidad</name>           <type>int</type><default>0</default></column>
+    <column><name>fecha_cierre_prevista</name>  <type>date</type><null>YES</null></column>
+    <column><name>resultado</name>              <type>varchar(50)</type><default>'Abierta'</default></column>
+    <column><name>ultima_actividad</name>       <type>timestamp</type></column>
+    <column><name>objetivos_negocio</name>      <type>text</type></column>
+    <column><name>puntos_dolor</name>           <type>text</type></column>
+    <column><name>fecha_cambio_etapa</name>     <type>timestamp</type></column>
+
+    <!-- Relaciones -->
+    <column><name>idetapa</name>  <type>int</type></column>
+    <column><name>idfuente</name> <type>int</type></column>
+    <column><name>idsector</name> <type>int</type></column>
+
+    <!-- Contacto referencial -->
+    <column><name>contacto_id</name>       <type>int</type></column>
+    <column><name>contacto_nombre</name>   <type>varchar(120)</type></column>
+    <column><name>contacto_email</name>    <type>varchar(190)</type></column>
+    <column><name>contacto_telefono</name> <type>varchar(50)</type></column>
+    <column><name>contacto_cargo</name>    <type>varchar(120)</type></column>
+    <column><name>contacto_empresa</name>  <type>varchar(160)</type></column>
+
+    <!-- Metadatos web (unificados; SIN web_mensaje) -->
+    <column><name>web_utm_source</name>           <type>varchar(100)</type></column>
+    <column><name>web_utm_medium</name>           <type>varchar(100)</type></column>
+    <column><name>web_utm_campaign</name>         <type>varchar(100)</type></column>
+    <column><name>web_referer</name>              <type>varchar(255)</type></column>
+    <column><name>web_first_landing_page</name>   <type>varchar(255)</type></column>
+    <column><name>web_newsletter_optin</name>     <type>boolean</type><default>false</default></column>
+    <column><name>web_consentimiento</name>       <type>boolean</type><default>false</default></column>
+    <column><name>web_form_id</name>              <type>varchar(64)</type></column>
+    <column><name>web_form_name</name>            <type>varchar(128)</type></column>
+
+    <!-- Último evento -->
+    <column><name>web_event_type_last</name>  <type>varchar(32)</type></column>
+    <column><name>web_event_id_last</name>    <type>varchar(64)</type></column>
+    <column><name>web_origin_last</name>      <type>varchar(64)</type></column>
+
+    <!-- IP usuario -->
+    <column><name>web_remote_ip</name>        <type>varchar(45)</type></column>
+
+    <!-- Atribución First Touch (FT) -->
+    <column><name>web_channel_ft</name>           <type>varchar(32)</type></column>
+    <column><name>web_source_ft</name>            <type>varchar(64)</type></column>
+    <column><name>web_medium_ft</name>            <type>varchar(64)</type></column>
+    <column><name>web_referrer_ft</name>          <type>varchar(255)</type></column>
+    <column><name>web_landing_ft</name>           <type>varchar(255)</type></column>
+    <column><name>web_click_id_ft</name>          <type>varchar(128)</type></column>
+    <column><name>web_click_id_type_ft</name>     <type>varchar(32)</type></column>
+
+    <!-- Atribución Last Touch (LT) -->
+    <column><name>web_channel_lt</name>           <type>varchar(32)</type></column>
+    <column><name>web_source_lt</name>            <type>varchar(64)</type></column>
+    <column><name>web_medium_lt</name>            <type>varchar(64)</type></column>
+    <column><name>web_referrer_lt</name>          <type>varchar(255)</type></column>
+    <column><name>web_landing_lt</name>           <type>varchar(255)</type></column>
+    <column><name>web_click_id_lt</name>          <type>varchar(128)</type></column>
+    <column><name>web_click_id_type_lt</name>     <type>varchar(32)</type></column>
+
+    <!-- Sesión / dispositivo / navegación -->
+    <column><name>web_session_id</name>           <type>varchar(64)</type></column>
+    <column><name>web_pageviews</name>            <type>int</type></column>
+    <column><name>web_device_type</name>          <type>varchar(16)</type></column>
+    <column><name>web_user_agent</name>           <type>varchar(128)</type></column>
+    <column><name>web_current_url</name>          <type>varchar(255)</type></column>
+    <column><name>web_previous_url</name>         <type>varchar(255)</type></column>
+    <column><name>web_recent_pages_json</name>    <type>text</type></column>
+    <!-- NUEVO: persistentes y legibles -->
+    <column><name>web_recent_1</name> <type>varchar(512)</type></column>
+    <column><name>web_recent_2</name> <type>varchar(512)</type></column>
+    <column><name>web_recent_3</name> <type>varchar(512)</type></column>
+    <column><name>web_recent_4</name> <type>varchar(512)</type></column>
+    <column><name>web_recent_5</name> <type>varchar(512)</type></column>
+    <!-- Claves y FKs -->
+    <constraint>
+        <name>oportunidades_pkey</name>
+        <type>PRIMARY KEY (idoportunidad)</type>
+    </constraint>
+    <constraint>
+        <name>mos_oportunidades_etapas</name>
+        <type>FOREIGN KEY (idetapa) REFERENCES mos_crm_etapas (idetapa) ON DELETE RESTRICT ON UPDATE CASCADE</type>
+    </constraint>
+    <constraint>
+        <name>mos_oportunidades_fuentes</name>
+        <type>FOREIGN KEY (idfuente) REFERENCES mos_crm_fuentes (idfuente) ON DELETE RESTRICT ON UPDATE CASCADE</type>
+    </constraint>
+    <constraint>
+        <name>mos_oportunidades_sectores</name>
+        <type>FOREIGN KEY (idsector) REFERENCES mos_crm_sectores (idsector) ON DELETE RESTRICT ON UPDATE CASCADE</type>
+    </constraint>
+</table>

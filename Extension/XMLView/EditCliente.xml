@@ -1,0 +1,53 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<view>
+    <columns>
+        <group name='estrategia' numcolumns='8' title='Estrategia y Métricas' icon='fa-chart-line'>
+            <column name='stack_tecnologico' numcolumns='4' order='200'>
+                <widget type='text' fieldname='stack_tecnologico' label='Stack tecnológico'/>
+            </column>
+            <column name='idsector' numcolumns='4' order='205'>
+                <widget type='select' fieldname='idsector' label='Sector'>
+                    <values source="mos_crm_sectores" fieldcode="idsector" fieldtitle="nombre"/>
+                </widget>
+            </column>
+            <column name='competidores' numcolumns='4' order='210'>
+                <widget type='text' fieldname='competidores' label='Competidores'/>
+            </column>
+            <column name='presupuesto_marketing' numcolumns='4' order='220'>
+                <widget type='number' fieldname='presupuesto_marketing' label='Presupuesto marketing' step='0.01'/>
+            </column>
+            <column name='fuente_lead' numcolumns='4' order='230'>
+                <widget type='select' fieldname='fuente_lead' label='Fuente del lead'>
+                        <values title="evento">Evento</values>
+                        <values title="web">Web</values>
+                        <values title="referido">Referido</values>
+                        <values title="otro">Otro</values>
+                        <values title="campana">Campaña</values>
+                </widget>
+            </column>
+            <column name='estado' numcolumns='4' order='240'>
+                <widget type='select' fieldname='estado' label='Estado'>
+                    <values title="activo">Activo</values>
+                        <values title="prospecto">Prospecto</values>
+                        <values title="inactivo">Inactivo</values>
+                        <values title="otro">Otro</values>
+                </widget>
+            </column>
+            <column name='fecha_alta' numcolumns='4' order='250'>
+                <widget type='date' fieldname='fecha_alta' label='Fecha alta'/>
+            </column>
+            <column name='fecha_ultima_interaccion' numcolumns='4' order='260'>
+                <widget type='date' fieldname='fecha_ultima_interaccion' label='Última interacción'/>
+            </column>
+            <column name='health_score_actual' numcolumns='4' order='270'>
+                <widget type='number' fieldname='health_score_actual' label='Health Score' min='0' max='100'/>
+            </column>
+            <column name='last_nps_score' numcolumns='4' order='280'>
+                <widget type='number' fieldname='last_nps_score' label='NPS Score' min='0' max='10'/>
+            </column>
+            <column name='referidos_por_cliente' numcolumns='4' order='290'>
+                <widget type='number' fieldname='referidos_por_cliente' label='Referidos por cliente' min='0'/>
+            </column>
+        </group>
+    </columns>
+</view>

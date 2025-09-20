@@ -1,0 +1,57 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<view>
+    <columns>
+        <!-- Nombre de la oportunidad -->
+        <column name='name' order='100'>
+            <widget type='text' fieldname='nombre'/>
+        </column>
+
+        <!-- Cliente -->
+        <column name='client' order='102'>
+            <widget type='autocomplete'
+                    fieldname='codcliente'
+                    onclick='EditCliente'>
+                <values source='clientes'
+                        fieldcode='codcliente'
+                        fieldtitle='nombre'/>
+            </widget>
+        </column>
+
+        <!-- Etapa -->
+        <column name='stage' display='center' order='105'>
+            <widget type='select' fieldname='idetapa'>
+                <option color='info'>Calificado</option>
+                <option color='primary'>Propuesta</option>
+                <option color='success'>Ganado</option>
+                <option color='danger'>Perdido</option>
+
+                <values source='mos_crm_etapas'
+                        fieldcode='idetapa'
+                        fieldtitle='nombre'/>
+            </widget>
+        </column>
+
+        <!-- Valor estimado -->
+        <column name='value' display='right' order='110'>
+            <widget type='money' fieldname='valor_estimado'/>
+        </column>
+
+        <!-- Probabilidad -->
+        <column name='prob' display='right' order='115'>
+            <widget type='number' fieldname='probabilidad'/>
+        </column>
+
+        <!-- Fecha de cierre prevista -->
+        <column name='close-date' display='center' order='120'>
+            <widget type='date' fieldname='fecha_cierre_prevista'/>
+        </column>
+    </columns>
+
+    <!-- Colorear la fila según resultado -->
+    <rows>
+        <row type='status'>
+            <option color='success' fieldname='resultado'>Ganada</option>
+            <option color='danger'  fieldname='resultado'>Perdida</option>
+        </row>
+    </rows>
+</view>

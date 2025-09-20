@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<view>
+    <columns>
+        <column name='client' order='100'>
+            <widget type='text' fieldname='codcliente'>
+            </widget>
+        </column>
+        <column name='score' order='105'>
+            <widget type='number' fieldname='score'>
+                <option color='success'>gte::9</option>
+                <option color='info'>gte::7</option>
+                <option color='danger'>lt::7</option>
+            </widget>
+        </column>
+        <column name='date' order='110'>
+            <widget type='date' fieldname='fecha'>
+            </widget>
+        </column>
+    </columns>
+</view>

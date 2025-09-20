@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<view>
+    <columns>
+        <group name='main' numcolumns='8'>
+            <column name='client' numcolumns='4' order='100'>
+                <widget type='autocomplete' fieldname='codcliente' />
+            </column>
+            <column name='score' numcolumns='4' order='105'>
+                <widget type='number' fieldname='score' />
+            </column>
+            <column name='comment' numcolumns='8' order='110'>
+                <widget type='textarea' fieldname='comentario' />
+            </column>
+        </group>
+        <group name='meta' numcolumns='4'>
+            <column name='date' numcolumns='4' order='115'>
+                <widget type='date' fieldname='fecha' />
+            </column>
+        </group>
+    </columns>
+</view>

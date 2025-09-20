@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<view>
+    <columns>
+        <group name='data' numcolumns='8'>
+            <column name='opp' numcolumns='4' order='100'>
+                <widget type='number' fieldname='idoportunidad' />
+            </column>
+            <column name='stage' numcolumns='4' order='105'>
+                <widget type='number' fieldname='idetapa' />
+            </column>
+            <column name='entered' numcolumns='4' order='110'>
+                <widget type='date' fieldname='entered_at' />
+            </column>
+            <column name='left' numcolumns='4' order='115'>
+                <widget type='date' fieldname='left_at' />
+            </column>
+        </group>
+    </columns>
+</view>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table>
+    <column><name>idregla</name><type>serial</type><null>NO</null><default>nextval('crm_reglas_automatizacion_idregla_seq'::regclass)</default></column>
+    <column><name>etapa_origen</name><type>character varying(100)</type><null>NO</null></column>
+    <column><name>tipo_actividad</name><type>character varying(50)</type><null>NO</null></column>
+    <column><name>descripcion_actividad</name><type>character varying(255)</type></column>
+    <column><name>dias_posteriores</name><type>integer</type><default>7</default></column>
+    <column><name>prioridad_actividad</name><type>character varying(20)</type><default>'Media'</default></column>
+    <column><name>dias_max_etapa</name><type>integer</type></column>
+
+    <constraint><name>crm_reglas_automatizacion_pkey</name><type>PRIMARY KEY (idregla)</type></constraint>
+</table>

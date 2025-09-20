@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<view>
+    <columns>
+        <group name='data' numcolumns='8'>
+            <column name='slug' numcolumns='4' order='100'>
+                <widget type='text' fieldname='slug' />
+            </column>
+            <column name='name' numcolumns='4' order='105'>
+                <widget type='text' fieldname='nombre' />
+            </column>
+            <column name='order' numcolumns='4' order='110'>
+                <widget type='number' fieldname='orden' />
+            </column>
+            <column name='color' numcolumns='4' order='115'>
+                <widget type='text' fieldname='color' />
+            </column>
+        </group>
+        <group name='flags' numcolumns='4'>
+            <column name='is_won' numcolumns='4' order='120'>
+                <widget type='checkbox' fieldname='is_won' />
+            </column>
+            <column name='is_lost' numcolumns='4' order='125'>
+                <widget type='checkbox' fieldname='is_lost' />
+            </column>
+            <column name='is_active' numcolumns='4' order='130'>
+                <widget type='checkbox' fieldname='is_active' />
+            </column>
+            <column name='prob_def' numcolumns='4' order='135'>
+                <widget type='number' fieldname='probabilidad_default' />
+            </column>
+        </group>
+    </columns>
+</view>

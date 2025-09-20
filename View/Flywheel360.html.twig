@@ -1,0 +1,616 @@
+{% extends "Master/MenuTemplate.html.twig" %}
+
+{% block body %}
+{{ parent() }}
+
+{% set data      = fsc.dataset|default({}) %}
+{% set meta      = data.meta|default({}) %}
+{% set catalogos = data.catalogos|default({}) %}
+{% set listado   = data.listado|default({}) %}
+{% set clientes  = listado.clientes|default([]) %}
+{% set etapas    = catalogos.etapas|default({}) %}
+{% set agentes   = catalogos.agentes|default({}) %}
+{% set fuentes   = catalogos.fuentes|default({}) %}
+{% set sectores = catalogos.sectores|default({}) %}
+
+{# === IDs de etapas ganadas (como strings) === #}
+{% set won_ids = [] %}
+{% for id, e in etapas %}
+  {% if e.is_won %}{% set won_ids = won_ids|merge([id]) %}{% endif %}
+{% endfor %}
+
+{# === KPIs globales (server-side) === #}
+{% set kpi_clientes_activos = 0 %}
+{% set kpi_opp_totales = 0 %}
+{% set kpi_valor_ganadas = 0 %}
+{% set nps_sum = 0 %}
+{% set nps_count = 0 %}
+{% for row in clientes %}
+  {% set cli  = row.cliente|default({}) %}
+  {% set opps = row.oportunidades|default([]) %}
+  {% set kpi_clientes_activos = kpi_clientes_activos + (cli.debaja ? 0 : 1) %}
+  {% set kpi_opp_totales = kpi_opp_totales + (opps|length) %}
+  {% for o in opps %}
+    {% set is_won = (o.idetapa|default('')) in won_ids %}
+    {% if is_won %}
+      {% set kpi_valor_ganadas = kpi_valor_ganadas + (o.valor_estimado|default(o.importe_estimado|default(0))) %}
+    {% endif %}
+  {% endfor %}
+  {% set nps_cli = cli.last_nps_score|default(null) %}
+  {% if nps_cli is not null and nps_cli != 0 %}
+    {% set nps_sum = nps_sum + nps_cli %}
+    {% set nps_count = nps_count + 1 %}
+  {% endif %}
+{% endfor %}
+{% set kpi_nps_prom = nps_count > 0 ? (nps_sum / nps_count) : 0 %}
+
+<style>
+  .crm-layout{display:grid;grid-template-columns:240px 1fr;gap:16px}
+  @media(max-width:992px){.crm-layout{grid-template-columns:1fr}}
+  .crm-sidebar{position:sticky;top:76px;align-self:start}
+  .crm-sidebar .list-group-item{border:0;border-radius:10px}
+  .crm-sidebar .list-group-item.active{background:#0d6efd;color:#fff}
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+  .kpi{background:#fff;border-radius:14px;padding:18px 20px;border:1px solid #eef0f4;box-shadow:0 2px 10px rgba(16,24,40,.06)}
+  .kpi .num{font-size:28px;font-weight:800;line-height:1;color:#0b5ed7}
+  .kpi .lbl{margin-top:6px;text-transform:uppercase;font-size:.8rem;letter-spacing:.04em;color:#98a2b3}
+  .kpi.ok .num{color:#0f766e}.kpi.warn .num{color:#9a3412}
+  .filtros .card-body{display:grid;grid-template-columns:1fr repeat(4,220px) 140px;gap:10px;align-items:end}
+  @media(max-width:1200px){.filtros .card-body{grid-template-columns:1fr 1fr}}
+  .filtros .form-control,.filtros .form-select,.filtros .btn{height:38px}
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  @media(max-width:1200px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:768px){.grid{grid-template-columns:1fr}}
+  .card-cli{background:#fff;border:1px solid #eef0f4;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(16,24,40,.06)}
+  .card-cli .hd{display:flex;justify-content:space-between;align-items:center;padding:14px 16px}
+  .card-cli .ttl{font-weight:800}.card-cli .seg{color:#98a2b3}
+  .badge-health{display:inline-flex;align-items:center;gap:6px;background:#fee2e2;color:#991b1b;border-radius:999px;padding:3px 8px;font-weight:700}
+  .badge-health i{font-size:.9em}
+  .card-cli .bd{padding:14px 16px;border-top:1px solid #f2f4f7}
+  .card-cli .line{display:flex;align-items:center;gap:8px;margin:.2rem 0;color:#475467}
+  .card-cli .chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+  .chip{font-size:.8rem;font-weight:700;border-radius:999px;padding:4px 10px;display:inline-flex;align-items:center;gap:6px}
+  .chip.info{background:#e7f1ff;color:#1d4ed8}.chip.ok{background:#dcfce7;color:#166534}.chip.warn{background:#fff7e6;color:#92400e}
+  .card-cli .ft{padding:14px 16px;border-top:1px solid #f2f4f7;background:#f8fafc}
+  .card-cli .ft .btn{width:100%}
+  .chip-nps{ cursor:pointer; }
+  #nps-quick-panel{ position:absolute; display:none; z-index:1060; min-width:280px; }
+  /* Semáforo (colores) */
+  .chip.bad{ background:#fee2e2; color:#991b1b; }
+  .badge-health.ok{ background:#dcfce7; color:#166534; }
+  .badge-health.warn{ background:#fff7ed; color:#92400e; }
+  .badge-health.bad{ background:#fee2e2; color:#991b1b; }
+
+  /* Puntos semáforo del modal */
+  .dot{display:inline-block;width:10px;height:10px;border-radius:999px;margin-right:6px}
+  .ok{ background:#22c55e; }
+  .warn{ background:#f59e0b; }
+  .bad{ background:#ef4444; }
+
+</style>
+
+<div class="crm-layout container-fluid mt-3">
+  <aside class="crm-sidebar">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h6 class="text-uppercase text-muted mb-3">CRM</h6>
+        <div class="list-group">
+        <a href="{{ asset('CRMDashboard') }}" class="list-group-item list-group-item-action">
+            <i class="fas fa-chart-line me-2"></i> Dashboard
+          </a>
+         <a href="{{ asset('CRMoportunidades') }}" class="list-group-item list-group-item-action">
+            <i class="fas fa-columns me-2"></i> Oportunidades
+          </a>  
+          <a href="{{ asset('Flywheel360') }}" class="list-group-item list-group-item-action active">
+            <i class="fas fa-circle-notch me-2"></i> Flywheel 360º
+          </a>          
+          <a href="{{ asset('ProyectosCRM') }}" class="list-group-item list-group-item-action">
+            <i class="fas fa-project-diagram me-2"></i> Proyectos CRM
+          </a>      
+          <a href="{{ asset('CalendarioCRM') }}" class="list-group-item list-group-item-action">
+            <i class="fas fa-calendar-alt me-2"></i> Calendario
+          </a>        
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <!-- KPIs -->
+    <div class="kpis mb-3">
+      <div class="kpi"><div class="num">{{ kpi_clientes_activos }}</div><div class="lbl">CLIENTES ACTIVOS</div></div>
+      <div class="kpi"><div class="num">{{ kpi_opp_totales }}</div><div class="lbl">OPORTUNIDADES TOTALES</div></div>
+      <div class="kpi ok"><div class="num">{{ kpi_valor_ganadas|number_format(0, ',', '.') }} €</div><div class="lbl">VALOR OPORTUNIDADES GANADAS</div></div>
+      <div class="kpi warn"><div class="num">{{ kpi_nps_prom|number_format(0, ',', '.') }}</div><div class="lbl">NPS PROMEDIO</div></div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="card filtros mb-3">
+      <div class="card-header bg-light fw-semibold">Filtros de Búsqueda</div>
+      <div class="card-body">
+        <div>
+          <label class="form-label small">Buscar por nombre, CIF/NIF…</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="fas fa-search"></i></span>
+            <input id="flt-q" type="search" class="form-control" placeholder="Buscar…">
+          </div>
+        </div>
+        <div>
+          <label class="form-label small">Todos los estados</label>
+          <select id="flt-estado" class="form-select">
+            <option value="">Todos los estados</option>
+            <option value="activo">Activo</option>
+            <option value="inactivo">Inactivo</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label small">Todos los sectores</label>
+          <select id="flt-seg" class="form-select">
+            <option value="">Todos los sectores</option>
+            {% for id, s in sectores %}
+              <option value="{{ id }}">{{ s.nombre }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="form-label small">Todas las fuentes</label>
+          <select id="flt-fuente" class="form-select">
+            <option value="">Todas las fuentes</option>
+            {% for id, f in fuentes %}<option value="{{ id }}">{{ f.nombre }}</option>{% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="form-label small">Todos los agentes</label>
+          <select id="flt-agente" class="form-select">
+            <option value="">Todos los agentes</option>
+            {% for cod, ag in agentes %}<option value="{{ cod }}">{{ ag.nombre }}</option>{% endfor %}
+          </select>
+        </div>
+        <div><button id="btn-filt" class="btn btn-primary w-100"><i class="fas fa-filter me-2"></i>Filtrar</button></div>
+      </div>
+    </div>
+
+    <!-- Cards -->
+    <div id="cards" class="grid">
+      {% for row in clientes %}
+        {% set cli  = row.cliente|default({}) %}
+        {% set cts  = row.contactos|default([]) %}
+        {% set c1   = (cts|first)|default({}) %}
+        {% set opps = row.oportunidades|default([]) %}
+        {% set nps_cli = cli.last_nps_score|default(0) %}
+        {% set ganadas = 0 %}
+        {% for o in opps %}
+          {% if (o.idetapa|default('')) in won_ids %}{% set ganadas = ganadas + 1 %}{% endif %}
+        {% endfor %}
+        {# clases dinámicas para health y nps #}
+        {% set h = cli.health_score_actual|default(0) %}
+        {% set hClass = h >= 75 ? 'ok' : (h >= 40 ? 'warn' : 'bad') %}
+        {% set nClass = nps_cli >= 9 ? 'ok' : (nps_cli >= 7 ? 'warn' : 'bad') %}
+
+        <article class="card-cli"
+          data-nombre="{{ (cli.nombre|default(cli.razonsocial|default('')))|e }}"
+          data-cif="{{ cli.cifnif|default('')|e }}"
+          data-estado="{{ cli.debaja ? 'inactivo' : 'activo' }}"
+          data-sector-id="{{ cli.idsector|default('') }}"
+          data-sector-name="{{ (sectores[cli.idsector].nombre|default('Sin sector'))|e }}"
+          data-fuente="{{ cli.idfuente|default('') }}"
+          data-agente="{{ cli.codagente|default('') }}">
+          <div class="hd">
+            <div>
+              <div class="ttl">{{ cli.nombre|default(cli.razonsocial|default('—')) }}</div>
+              <div class="seg">{{ sectores[cli.idsector].nombre|default('Sin sector') }}</div>
+            </div>
+              <span class="badge-health {{ hClass }}"><i class="fas fa-heartbeat"></i> Health: {{ h }}</span>
+          </div>
+
+          <div class="bd">
+            <div class="line"><i class="fas fa-user"></i> {{ c1.nombre|default(cli.nombre|default('—')) }}</div>
+            <div class="line"><i class="fas fa-envelope"></i> {{ c1.email|default('No disponible') }}</div>
+            <div class="line"><i class="fas fa-phone"></i> {{ c1.telefono1|default(c1.telefono|default('No disponible')) }}</div>
+
+            <div class="chips">
+              <span class="chip info"><i class="fas fa-layer-group"></i> Oportunidades: {{ opps|length }}</span>
+              <span class="chip ok"><i class="fas fa-trophy"></i> Ganadas: {{ ganadas }}</span>
+              <<span class="chip chip-nps {{ nClass }}"
+                    data-cod="{{ cli.codcliente|default('') }}"
+                    data-name="{{ (cli.nombre|default(cli.razonsocial|default('')))|e }}"
+                    data-current="{{ nps_cli }}">
+                <i class="fas fa-star"></i> NPS:
+                <span class="chip-nps-val">{{ nps_cli|number_format(0, ',', '.') }}</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="ft">
+  <button type="button"
+          class="btn btn-primary btn-ver-perfil"
+          data-cod="{{ cli.codcliente|default('') }}">
+    Ver Perfil 360
+  </button>
+</div>
+
+        </article>
+      {% else %}
+        <div class="text-muted">No hay clientes.</div>
+      {% endfor %}
+    </div>
+
+    
+
+    {# ===== Modal Perfil 360 ===== #}
+<div class="modal fade" id="modalPerfil360" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h5 id="pf-title" class="modal-title">Cliente</h5>
+          <div class="text-muted small">
+            <span id="pf-seg">Sin sector</span> ·
+            Health: <span id="pf-health-dot" class="dot"></span><strong id="pf-health">0</strong> ·
+            Oportunidades: <strong id="pf-opps">0</strong> ·
+            NPS: <span id="pf-nps-dot" class="dot"></span><strong id="pf-nps">0</strong>
+          </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+
+      <div class="modal-body">
+        <ul class="nav nav-tabs" role="tablist">
+          <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-perfil" type="button">Perfil</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-contactos" type="button">Contactos</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-oportunidades" type="button">Oportunidades</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-actividades" type="button">Actividades</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-proyectos" type="button">Proyectos</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-documentos" type="button">Documentos</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-notas" type="button">Notas</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-nps" type="button">NPS</button></li>
+        </ul>
+
+        <div class="tab-content pt-3">
+          <div id="tab-perfil" class="tab-pane fade show active">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <div class="border rounded p-2">
+                  <div class="small text-muted">Identificación</div>
+                  <div><strong id="pf-razon">—</strong></div>
+                  <div>CIF/NIF: <span id="pf-cif">—</span></div>
+                  <div>Agente: <span id="pf-agente">—</span></div>
+                  <div>Sector / Fuente: <span id="pf-sector">—</span> · <span id="pf-fuente">—</span></div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="border rounded p-2">
+                  <div class="small text-muted">Contacto principal</div>
+                  <div><i class="fas fa-user me-1"></i><span id="pf-ct-nombre">—</span></div>
+                  <div><i class="fas fa-envelope me-1"></i><span id="pf-ct-email">—</span></div>
+                  <div><i class="fas fa-phone me-1"></i><span id="pf-ct-tel">—</span></div>
+                </div>
+              </div>
+              <div class="col-12">
+                <div class="border rounded p-2">
+                  <div class="small text-muted">KPIs</div>
+                  <div class="d-flex flex-wrap gap-3">
+                    <span class="badge bg-primary-subtle text-primary">Facturación 12m: <span id="pf-kpi-fact">0 €</span></span>
+                    <span class="badge bg-info-subtle text-info">Opps abiertas: <span id="pf-kpi-opp-open">0</span></span>
+                    <span class="badge bg-warning-subtle text-warning">Acts pendientes: <span id="pf-kpi-acts">0</span></span>
+                    <span class="badge bg-success-subtle text-success">Valor ganadas: <span id="pf-kpi-ganadas">0 €</span></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="tab-contactos" class="tab-pane fade">
+            <div id="pf-contactos"></div>
+          </div>
+
+          <div id="tab-oportunidades" class="tab-pane fade">
+            <div id="pf-oportunidades"></div>
+          </div>
+
+          <div id="tab-actividades" class="tab-pane fade">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <div class="border rounded p-2 h-100">
+                  <div class="fw-semibold mb-2">Pendientes</div>
+                  <div id="pf-acts-pend"></div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="border rounded p-2 h-100">
+                  <div class="fw-semibold mb-2">Realizadas</div>
+                  <div id="pf-acts-done"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="tab-proyectos" class="tab-pane fade">
+            <div id="pf-proyectos" class="mb-3"></div>
+            <div id="pf-tareas"></div>
+          </div>
+
+          <div id="tab-documentos" class="tab-pane fade">
+            <ul class="nav nav-pills mb-3" role="tablist">
+              <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#pf-doc-fac" type="button">Facturas</button></li>
+              <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pf-doc-alb" type="button">Albaranes</button></li>
+              <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pf-doc-pres" type="button">Presupuestos</button></li>
+            </ul>
+            <div class="tab-content">
+              <div id="pf-doc-fac" class="tab-pane fade show active"></div>
+              <div id="pf-doc-alb" class="tab-pane fade"></div>
+              <div id="pf-doc-pres" class="tab-pane fade"></div>
+            </div>
+          </div>
+
+          <div id="tab-notas" class="tab-pane fade">
+            <div id="pf-notas"></div>
+          </div>
+
+          <div id="tab-nps" class="tab-pane fade">
+            <div id="pf-nps-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <a id="pf-link-cliente" class="btn btn-outline-secondary" target="_blank"><i class="fas fa-external-link-alt me-1"></i> Editar cliente</a>
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="nps-quick-panel" class="card shadow">
+  <div class="card-body p-3">
+    <form method="post" id="form-nps-quick">
+      <input type="hidden" name="action" value="add-nps">
+      <input type="hidden" name="codcliente" id="nps-cod">
+      {# si usas CSRF, descomenta:
+      <!-- <input type="hidden" name="csrf" value="{{ fsc.csrfToken|default('') }}"> -->
+      #}
+
+      <div class="mb-2">
+        <label class="form-label small mb-1">NPS (0–10)</label>
+        <input type="number" min="0" max="10" class="form-control" name="score" id="nps-score" required>
+      </div>
+
+      <div class="mb-2">
+        <label class="form-label small mb-1">Comentario (opcional)</label>
+        <input type="text" class="form-control" name="comentario" id="nps-coment">
+      </div>
+
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary flex-fill" type="submit">
+          <i class="fas fa-save me-1"></i> Guardar
+        </button>
+        <button class="btn btn-light flex-fill" type="button" id="nps-cancel">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+
+<script id="flywheel-json" type="application/json">
+{{ (fsc.dataset|default({}))|json_encode|raw }}
+</script>
+
+  </main>
+</div>
+
+<script>
+(function(){
+  const RAW = JSON.parse(document.getElementById('flywheel-json').textContent || '{}');
+  const CATS = RAW.catalogos || {};
+  const MAP_ETAPAS = CATS.etapas || {};
+  const MAP_ESTADOS_PROY = CATS.estadosProyecto || {};
+  const MAP_FASES_TAREA = CATS.fasesTarea || {};
+  const MAP_AGENTES = CATS.agentes || {};
+  const MAP_FUENTES  = CATS.fuentes || {};
+  const MAP_SECTORES = CATS.sectores || {};
+
+  function fmtMoney(n){ try { return new Intl.NumberFormat(undefined,{style:'currency',currency:'EUR',maximumFractionDigits:2}).format(+n||0); } catch(e){ return ((+n)||0).toFixed(2)+' €'; } }
+  function td(v){ return `<td>${v ?? '—'}</td>`; }
+  function trow(cells){ return `<tr>${cells.join('')}</tr>`; }
+  function table(headers, rowsHtml){
+    return `<div class="table-responsive"><table class="table table-sm align-middle">
+      <thead class="table-light"><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+      <tbody>${rowsHtml || '<tr><td colspan="'+headers.length+'" class="text-muted">Sin datos</td></tr>'}</tbody>
+    </table></div>`;
+  }
+
+  function findRow(cod){
+    const list = ((RAW.listado||{}).clientes)||[];
+    return list.find(r => (r.cliente||{}).codcliente == cod) || null;
+  }
+
+  function renderPerfil(row){
+    const cli = row.cliente || {};
+    const cts = row.contactos || [];
+    const c1  = cts[0] || {};
+    const kpi = row.kpis || {};
+    const opps= row.oportunidades || [];
+
+    // Header
+    document.getElementById('pf-title').textContent  = cli.nombre || cli.razonsocial || '—';
+    document.getElementById('pf-seg').textContent =
+  (MAP_SECTORES[cli.idsector]?.nombre) || 'Sin sector';
+
+    document.getElementById('pf-health').textContent = (cli.health_score_actual ?? 0);
+    document.getElementById('pf-opps').textContent   = opps.length;
+    document.getElementById('pf-nps').textContent    = (cli.last_nps_score ?? 0);
+    function levelClass(val, okMin, warnMin){
+  val = (+val||0);
+  if(val >= okMin) return 'ok';
+  if(val >= warnMin) return 'warn';
+  return 'bad';
+}
+const hVal = (cli.health_score_actual ?? 0);
+const nVal = (cli.last_nps_score ?? 0);
+const hDot = document.getElementById('pf-health-dot');
+const nDot = document.getElementById('pf-nps-dot');
+if(hDot) hDot.className = 'dot ' + levelClass(hVal, 75, 40);
+if(nDot) nDot.className = 'dot ' + levelClass(nVal, 9, 7);
+
+    // Perfil
+    document.getElementById('pf-razon').textContent  = cli.razonsocial || cli.nombre || '—';
+    document.getElementById('pf-cif').textContent    = cli.cifnif || '—';
+    document.getElementById('pf-agente').textContent = (MAP_AGENTES[cli.codagente]?.nombre) || cli.codagente || '—';
+    document.getElementById('pf-sector').textContent = (MAP_SECTORES[cli.idsector]?.nombre) || '—';
+    document.getElementById('pf-fuente').textContent = (MAP_FUENTES[cli.idfuente]?.nombre) || '—';
+
+    document.getElementById('pf-ct-nombre').textContent = c1.nombre || '—';
+    document.getElementById('pf-ct-email').textContent  = c1.email || '—';
+    document.getElementById('pf-ct-tel').textContent    = c1.telefono1 || c1.telefono || '—';
+
+    document.getElementById('pf-kpi-fact').textContent      = fmtMoney(kpi.facturacion12m || 0);
+    document.getElementById('pf-kpi-opp-open').textContent  = kpi.oportunidadesAbiertas ?? kpi.oportunidadesTotales ?? 0;
+    document.getElementById('pf-kpi-acts').textContent      = kpi.actividadesPendientes ?? 0;
+
+    // Valor ganadas (si viene pre-agrupado no lo tenemos: lo calculamos por etapa ganada)
+    const wonIds = Object.entries(MAP_ETAPAS).filter(([id,e])=> e.is_won).map(([id])=> String(id));
+    const valorGanadas = opps
+      .filter(o => wonIds.includes(String(o.idetapa||'')))
+      .reduce((s,o)=> s + (+o.valor_estimado || +o.importe_estimado || 0), 0);
+    document.getElementById('pf-kpi-ganadas').textContent = fmtMoney(valorGanadas);
+
+    // Contactos
+    {
+      const rows = (cts||[]).map(ct => trow([
+        td(ct.nombre||''), td(ct.cargo||''), td(ct.email||''), td(ct.telefono1 || ct.telefono || ''), td(ct.empresa||'')
+      ])).join('');
+      document.getElementById('pf-contactos').innerHTML = table(['Nombre','Cargo','Email','Teléfono','Empresa'], rows);
+    }
+
+    // Oportunidades
+    {
+      const rows = (opps||[]).map(o => trow([
+        td(o.nombre||''), td((MAP_ETAPAS[o.idetapa]?.nombre)||''),
+        td(fmtMoney(o.valor_estimado || o.importe_estimado || 0)),
+        td((o.probabilidad ?? 0) + '%'),
+        td(o.fecha_cierre_prevista || ''), td(o.resultado || 'Abierta')
+      ])).join('');
+      document.getElementById('pf-oportunidades').innerHTML = table(['Nombre','Etapa','Valor','Prob.','Cierre','Resultado'], rows);
+    }
+
+    // Actividades
+    {
+      const acts = row.actividades || [];
+      const pend = acts.filter(a => !a.completada);
+      const done = acts.filter(a => !!a.completada);
+
+      const rowsPend = pend.map(a => trow([ td(a.tipo||''), td(a.fecha||''), td((a.hora||'').toString().slice(0,5)), td(a.descripcion||''), td(a.prioridad||'') ])).join('');
+      const rowsDone = done.map(a => trow([ td(a.tipo||''), td(a.fecha||''), td((a.hora||'').toString().slice(0,5)), td(a.descripcion||''), td(a.prioridad||'') ])).join('');
+
+      document.getElementById('pf-acts-pend').innerHTML = table(['Tipo','Fecha','Hora','Descripción','Prioridad'], rowsPend);
+      document.getElementById('pf-acts-done').innerHTML = table(['Tipo','Fecha','Hora','Descripción','Prioridad'], rowsDone);
+    }
+
+    // Proyectos y tareas
+    {
+      const proys = row.proyectos || [];
+      const tareas= row.tareas || [];
+
+      const rowsP = proys.map(p => trow([
+        td(p.nombre||''), td((MAP_ESTADOS_PROY[p.idestado]?.nombre)||''),
+        td(p.fechainicio||''), td(p.fechafin||''),
+        td(fmtMoney(p.totalventas||0)), td(fmtMoney(p.totalpendientefacturar||0))
+      ])).join('');
+      document.getElementById('pf-proyectos').innerHTML = table(['Proyecto','Estado','Inicio','Fin','Ventas','Pendiente fact.'], rowsP);
+
+      const rowsT = tareas.map(t => trow([
+        td(t.titulo || t.nombre || ''), td((MAP_FASES_TAREA[t.idfase]?.nombre)||''),
+        td(t.fechainicio || ''), td(t.fechafin || ''), td(t.prioridad || '')
+      ])).join('');
+      document.getElementById('pf-tareas').innerHTML = table(['Tarea','Fase','Inicio','Fin','Prioridad'], rowsT);
+    }
+
+    // Documentos
+    {
+      const docs = row.documentos || {};
+      const fac = docs.facturas || [];
+      const alb = docs.albaranes || [];
+      const pre = docs.presupuestos || [];
+
+      const rFac = fac.map(d => trow([ td(d.codigo||d.numero||''), td(d.fecha||''), td(fmtMoney(d.total||d.totaleuros||0)) ])).join('');
+      const rAlb = alb.map(d => trow([ td(d.codigo||d.numero||''), td(d.fecha||''), td(fmtMoney(d.total||d.totaleuros||0)) ])).join('');
+      const rPre = pre.map(d => trow([ td(d.codigo||d.numero||''), td(d.fecha||''), td(fmtMoney(d.total||d.totaleuros||0)) ])).join('');
+
+      document.getElementById('pf-doc-fac').innerHTML = table(['Código','Fecha','Total'], rFac);
+      document.getElementById('pf-doc-alb').innerHTML = table(['Código','Fecha','Total'], rAlb);
+      document.getElementById('pf-doc-pres').innerHTML = table(['Código','Fecha','Total'], rPre);
+    }
+
+    // Notas
+    {
+      const notas = row.notas || [];
+      const rows = notas.map(n => trow([ td(n.fecha||''), td(n.nick||''), td(n.texto||n.descripcion||'') ])).join('');
+      document.getElementById('pf-notas').innerHTML = table(['Fecha','Usuario','Nota'], rows);
+    }
+
+    // NPS
+    {
+      const nps = row.nps || [];
+      const rows = nps.map(x => trow([ td(x.fecha||''), td(x.puntuacion ?? x.score ?? ''), td(x.comentario || '') ])).join('');
+      document.getElementById('pf-nps-list').innerHTML = table(['Fecha','Puntuación','Comentario'], rows);
+    }
+
+    // Link a ficha estándar
+    const link = document.getElementById('pf-link-cliente');
+    link.href = "{{ asset('EditCliente') }}?code=" + encodeURIComponent(cli.codcliente || '');
+  }
+
+  // Click handler de todas las cards
+  document.addEventListener('click', (ev)=>{
+    const btn = ev.target.closest('.btn-ver-perfil');
+    if(!btn) return;
+    const cod = btn.dataset.cod || '';
+    const row = findRow(cod);
+    if(!row){ alert('No se encontró el cliente en el dataset.'); return; }
+    renderPerfil(row);
+    const m = new bootstrap.Modal(document.getElementById('modalPerfil360'));
+    m.show();
+  });
+  // === NPS Quick Panel ===
+const panel = document.getElementById('nps-quick-panel');
+const form  = document.getElementById('form-nps-quick');
+const ipCod = document.getElementById('nps-cod');
+const ipScore = document.getElementById('nps-score');
+const ipComent = document.getElementById('nps-coment');
+const btnCancel = document.getElementById('nps-cancel');
+
+function showPanelNear(elem) {
+  const rect = elem.getBoundingClientRect();
+  const top = window.scrollY + rect.top + rect.height + 8;
+  const left = window.scrollX + rect.left;
+  panel.style.top = `${top}px`;
+  panel.style.left = `${left}px`;
+  panel.style.display = 'block';
+  setTimeout(()=> ipScore.focus(), 50);
+}
+function hidePanel(){ panel.style.display = 'none'; }
+
+document.addEventListener('click', (ev) => {
+  // Abrir desde el chip
+  const chip = ev.target.closest('.chip-nps');
+  if (chip) {
+    ev.stopPropagation();
+    const cod = chip.dataset.cod || '';
+    const current = chip.dataset.current || '';
+    ipCod.value = cod;
+    ipScore.value = (current && current !== '0') ? current : '';
+    ipComent.value = '';
+    showPanelNear(chip);
+    return;
+  }
+  // Cerrar si haces click fuera
+  if (!panel.contains(ev.target)) hidePanel();
+});
+
+btnCancel.addEventListener('click', (e)=>{ e.preventDefault(); hidePanel(); });
+
+// submit: dejamos POST normal (el controller hace PRG y refresca KPIs/health)
+
+})();
+</script>
+{% endblock %}

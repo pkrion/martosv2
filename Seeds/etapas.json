@@ -1,0 +1,62 @@
+[
+  {
+    "slug": "nuevo",
+    "nombre": "Nuevo",
+    "orden": 1,
+    "color": "#042c78",
+    "probabilidad_default": 10,
+    "is_won": false,
+    "is_lost": false,
+    "is_active": true
+  },
+  {
+    "slug": "cualificado",
+    "nombre": "Cualificado",
+    "orden": 2,
+    "color": "#665f04",
+    "probabilidad_default": 25,
+    "is_won": false,
+    "is_lost": false,
+    "is_active": true
+  },
+  {
+    "slug": "propuesta",
+    "nombre": "Propuesta",
+    "orden": 3,
+    "color": "#3f0466",
+    "probabilidad_default": 50,
+    "is_won": false,
+    "is_lost": false,
+    "is_active": true
+  },
+  {
+    "slug": "negociacion",
+    "nombre": "Negociación",
+    "orden": 4,
+    "color": "#803704",
+    "probabilidad_default": 70,
+    "is_won": false,
+    "is_lost": false,
+    "is_active": true
+  },
+  {
+    "slug": "ganada",
+    "nombre": "Ganada",
+    "orden": 5,
+    "color": "#135902",
+    "probabilidad_default": 100,
+    "is_won": true,
+    "is_lost": false,
+    "is_active": true
+  },
+  {
+    "slug": "perdida",
+    "nombre": "Perdida",
+    "orden": 6,
+    "color": "#590202",
+    "probabilidad_default": 0,
+    "is_won": false,
+    "is_lost": true,
+    "is_active": true
+  }
+]

@@ -1,0 +1,301 @@
+{% extends "Master/MenuTemplate.html.twig" %}
+
+{% block body %}
+{{ parent() }}
+
+{% set data      = fsc.dataset|default({}) %}
+{% set meta      = data.meta|default({}) %}
+{% set catalogos = data.catalogos|default({}) %}
+{% set listado   = data.listado|default({}) %}
+
+{% set proyectos = listado.proyectos|default([]) %}
+{% set estados   = catalogos.estados|default({}) %}
+{% set clientesM = catalogos.clientes|default({}) %}
+
+{% set detalle   = data.detalle|default({}) %}
+{% set proy      = detalle.proyecto|default(null) %}
+
+<style>
+  .crm-layout{display:grid;grid-template-columns:240px 1fr;gap:16px}
+  @media(max-width:992px){.crm-layout{grid-template-columns:1fr}}
+  .crm-sidebar{position:sticky;top:76px;align-self:start}
+  .crm-sidebar .list-group-item{border:0;border-radius:10px}
+  .crm-sidebar .list-group-item.active{background:#0d6efd;color:#fff}
+
+  .card{border-radius:14px;border:1px solid #eef0f4;box-shadow:0 2px 10px rgba(16,24,40,.06)}
+  .table td, .table th{vertical-align:middle}
+
+  .proy-hd h4{margin:0}
+  .meta span{margin-right:10px}
+</style>
+
+<div class="crm-layout container-fluid mt-3">
+  <aside class="crm-sidebar">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h6 class="text-uppercase text-muted mb-3">CRM</h6>
+        <div class="list-group">
+        <a href="{{ asset('CRMDashboard') }}" class="list-group-item list-group-item-action">
+            <i class="fas fa-chart-line me-2"></i> Dashboard
+          </a>
+          <a href="{{ asset('CRMoportunidades') }}" class="list-group-item list-group-item-action">
+            <i class="fas fa-columns me-2"></i> Oportunidades
+          </a>
+          <a href="{{ asset('Flywheel360') }}" class="list-group-item list-group-item-action">
+            <i class="fas fa-circle-notch me-2"></i> Flywheel 360º
+          </a>
+          <a href="{{ asset('ProyectosCRM') }}" class="list-group-item list-group-item-action active">
+            <i class="fas fa-project-diagram me-2"></i> Proyectos CRM
+          </a>
+          <a href="{{ asset('CalendarioCRM') }}" class="list-group-item list-group-item-action">
+            <i class="fas fa-calendar-alt me-2"></i> Calendario
+          </a>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    {% if not meta.proyectoSeleccionado %}
+      {# ==================== LISTADO ==================== #}
+      <div class="card mb-3">
+        <div class="card-header bg-light fw-semibold">Proyectos ({{ meta.numProyectos|default(0) }})</div>
+        <div class="card-body">
+          <div class="row g-2 mb-3">
+            <div class="col-md-4">
+              <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                <input id="flt-q" type="search" class="form-control" placeholder="Buscar por nombre o cliente…">
+              </div>
+            </div>
+            <div class="col-md-3">
+              <select id="flt-estado" class="form-select">
+                <option value="">Todos los estados</option>
+                {% for id, e in estados %}
+                  <option value="{{ id }}">{{ e.nombre }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-3">
+              <button id="btn-filt" class="btn btn-primary w-100"><i class="fas fa-filter me-2"></i>Filtrar</button>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-sm align-middle">
+              <thead class="table-light">
+                <tr>
+                  <th>ID</th>
+                  <th>Proyecto</th>
+                  <th>Cliente</th>
+                  <th>Estado</th>
+                  <th>Inicio</th>
+                  <th>Fin</th>
+                  <th class="text-end">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbl-proys">
+              {% for p in proyectos %}
+                {% set cli = clientesM[p.codcliente|default('')]|default({}) %}
+                <tr data-nombre="{{ p.nombre|default('')|e }}" data-cli="{{ cli.nombre|default('')|e }}" data-estado="{{ p.idestado|default('') }}">
+                  <td>{{ p.idproyecto }}</td>
+                  <td>{{ p.nombre|default('—') }}</td>
+                  <td>{{ cli.nombre|default(p.codcliente|default('—')) }}</td>
+                  <td>{{ estados[p.idestado|default('')].nombre|default('—') }}</td>
+                  <td>{{ p.fechainicio|default('—') }}</td>
+                  <td>{{ p.fechafin|default('—') }}</td>
+                  <td class="text-end">
+                    <a class="btn btn-sm btn-primary" href="{{ asset('ProyectosCRM') }}?id={{ p.idproyecto }}">
+                      <i class="fas fa-eye me-1"></i> Ver
+                    </a>
+                  </td>
+                </tr>
+              {% else %}
+                <tr><td colspan="7" class="text-muted">No hay proyectos.</td></tr>
+              {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <script>
+      (function(){
+        const q = document.getElementById('flt-q');
+        const s = document.getElementById('flt-estado');
+        const btn = document.getElementById('btn-filt');
+        const rows = Array.from(document.querySelectorAll('#tbl-proys tr'));
+        function apply(){
+          const qq = (q.value||'').toLowerCase();
+          const est = (s.value||'');
+          rows.forEach(tr=>{
+            const nm  = (tr.dataset.nombre||'').toLowerCase();
+            const cli = (tr.dataset.cli||'').toLowerCase();
+            const es  = (tr.dataset.estado||'');
+            const matchQ = !qq || nm.includes(qq) || cli.includes(qq);
+            const matchE = !est || es === est;
+            tr.style.display = (matchQ && matchE) ? '' : 'none';
+          });
+        }
+        btn.addEventListener('click', apply);
+        q.addEventListener('keyup', e => { if (e.key==='Enter') apply(); });
+      })();
+      </script>
+
+    {% else %}
+      {# ==================== DETALLE PROYECTO ==================== #}
+      <div class="mb-3">
+        <a class="btn btn-light" href="{{ asset('ProyectosCRM') }}"><i class="fas fa-arrow-left me-1"></i> Volver al listado</a>
+      </div>
+
+      <div class="card mb-3">
+        <div class="card-body proy-hd">
+          <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+            <div>
+              <h4>{{ proy.nombre|default('Proyecto') }}</h4>
+              <div class="text-muted meta">
+                <span><i class="far fa-id-badge me-1"></i>ID: <strong>{{ proy.idproyecto }}</strong></span>
+                <span><i class="fas fa-user-tie me-1"></i>Cliente: <strong>{{ (catalogos.clientes[proy.codcliente|default('')].nombre|default(proy.codcliente|default('—'))) }}</strong></span>
+                <span><i class="fas fa-flag me-1"></i>Estado: <strong>{{ catalogos.estados[proy.idestado|default('')].nombre|default('—') }}</strong></span>
+              </div>
+            </div>
+            <div class="text-end">
+              <div class="text-muted small">Inicio: {{ proy.fechainicio|default('—') }} · Fin: {{ proy.fechafin|default('—') }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header bg-light fw-semibold">Detalle del proyecto</div>
+        <div class="card-body">
+          <ul class="nav nav-tabs" role="tablist">
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-resumen" type="button">Resumen</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-tareas" type="button">Tareas</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-actividades" type="button">Actividades</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-notas" type="button">Notas</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-documentos" type="button">Documentos</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-stock" type="button">Stock</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-equipo" type="button">Equipo</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-kpis" type="button">KPIs</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-timeline" type="button">Timeline</button></li>
+          </ul>
+
+          <div class="tab-content pt-3">
+
+            <div id="tab-resumen" class="tab-pane fade show active">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <div class="border rounded p-3">
+                    <div class="small text-muted mb-2">Descripción</div>
+                    <p class="mb-0">{{ proy.descripcion|default('Sin descripción.') }}</p>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="border rounded p-3">
+                    <div class="small text-muted mb-2">Datos clave</div>
+                    <ul class="mb-0">
+                      <li>Código cliente: {{ proy.codcliente|default('—') }}</li>
+                      <li>Estado: {{ catalogos.estados[proy.idestado|default('')].nombre|default('—') }}</li>
+                      <li>Fechas: {{ proy.fechainicio|default('—') }} → {{ proy.fechafin|default('—') }}</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="tab-tareas" class="tab-pane fade">
+              <div class="border rounded p-3">
+                <div class="small text-muted mb-2">Listado de tareas (placeholder)</div>
+                <ul class="mb-0">
+                  {% for t in detalle.tareas|default([]) %}
+                    <li><strong>{{ t.titulo|default(t.nombre|default('Tarea')) }}</strong> · Fase #{{ t.idfase|default('—') }} · {{ t.fechainicio|default('—') }} → {{ t.fechafin|default('—') }}</li>
+                  {% else %}
+                    <li class="text-muted">Aún no hay tareas.</li>
+                  {% endfor %}
+                </ul>
+              </div>
+            </div>
+
+            <div id="tab-actividades" class="tab-pane fade">
+              <div class="border rounded p-3">
+                <p class="text-muted mb-0">Aquí pintaremos el timeline de actividades del proyecto (placeholder).</p>
+              </div>
+            </div>
+
+            <div id="tab-notas" class="tab-pane fade">
+              <div class="border rounded p-3">
+                <div class="small text-muted mb-2">Notas (placeholder)</div>
+                <ul class="mb-0">
+                  {% for n in detalle.notas|default([]) %}
+                    <li><em>{{ n.fecha|default('') }}</em> — {{ n.texto|default(n.descripcion|default('Nota')) }}</li>
+                  {% else %}
+                    <li class="text-muted">Sin notas.</li>
+                  {% endfor %}
+                </ul>
+              </div>
+            </div>
+
+            <div id="tab-documentos" class="tab-pane fade">
+              <div class="border rounded p-3">
+                <p class="text-muted mb-0">Enlazaremos facturas, albaranes, presupuestos relacionados (placeholder).</p>
+              </div>
+            </div>
+
+            <div id="tab-stock" class="tab-pane fade">
+              <div class="border rounded p-3">
+                <div class="small text-muted mb-2">Material / Stock (placeholder)</div>
+                <ul class="mb-0">
+                  {% for s in detalle.stocks|default([]) %}
+                    <li>Producto #{{ s.idproducto|default('') }} — Cant.: {{ s.cantidad|default('') }}</li>
+                  {% else %}
+                    <li class="text-muted">Sin líneas de stock.</li>
+                  {% endfor %}
+                </ul>
+              </div>
+            </div>
+
+            <div id="tab-equipo" class="tab-pane fade">
+              <div class="border rounded p-3">
+                <div class="small text-muted mb-2">Equipo asignado (placeholder)</div>
+                <ul class="mb-0">
+                  {% for u in detalle.users|default([]) %}
+                    <li>Usuario #{{ u.iduser|default('') }} — Rol: {{ u.rol|default('—') }}</li>
+                  {% else %}
+                    <li class="text-muted">Sin usuarios asignados.</li>
+                  {% endfor %}
+                </ul>
+              </div>
+            </div>
+
+            <div id="tab-kpis" class="tab-pane fade">
+              <div class="border rounded p-3">
+                <p class="text-muted mb-0">KPIs del proyecto: progreso, margen, facturado vs. presupuesto… (placeholder).</p>
+              </div>
+            </div>
+
+            <div id="tab-timeline" class="tab-pane fade">
+              <div class="border rounded p-3">
+                <p class="text-muted mb-0">Timeline del proyecto (hitos, cambios de estado, comentarios) — placeholder.</p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    {% endif %}
+  </main>
+</div>
+
+<script>
+(function(){
+  const url = new URL(window.location.href);
+  const tab = url.searchParams.get('tab');
+  if (tab) {
+    const btn = document.querySelector(`[data-bs-target="#tab-${tab}"]`);
+    if (btn) { new bootstrap.Tab(btn).show(); }
+  }
+})();
+</script>
+
+{% endblock %}

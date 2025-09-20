@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table>
+    <column>
+        <name>idsector</name>
+        <type>serial</type>
+        <null>NO</null>
+        <default>nextval('mos_crm_sectores_idsector_seq'::regclass)</default>
+    </column>
+    <column>
+        <name>slug</name>
+        <type>character varying(64)</type>
+        <null>NO</null>
+    </column>
+    <column>
+        <name>nombre</name>
+        <type>character varying(100)</type>
+        <null>NO</null>
+    </column>
+    <column>
+        <name>orden</name>
+        <type>integer</type>
+        <default>1</default>
+    </column>
+    <column>
+        <name>is_active</name>
+        <type>boolean</type>
+        <default>true</default>
+    </column>
+
+    <constraint>
+        <name>mos_crm_sectores_pkey</name>
+        <type>PRIMARY KEY (idsector)</type>
+    </constraint>
+    <constraint>
+        <name>mos_crm_sectores_slug_key</name>
+        <type>UNIQUE (slug)</type>
+    </constraint>
+</table>
